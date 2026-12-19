@@ -39,7 +39,10 @@ jobs:
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
           cp app/build/outputs/apk/debug/app-debug.apk ../../VerTech-Pontaj.apk
-          cd ../.. && keytool -printcert -jarfile VerTech-Pontaj.apk | grep -q "A4:85:7C:A4:41:0C:AA:A7:11:52:9F:5F:25:CA:13:C5:0C:A4:5B:27:C8:2F:5F:C6:FE:71:6B:7C:5F:E6:76:69"
+          cd ../..
+          SIGNER=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)apksigner
+          $SIGNER verify --print-certs VerTech-Pontaj.apk | tee semnatura.txt
+          grep -qi "a4857ca4410caaa711529f5f25ca13c50ca45b27c82f5fc6fe716b7c5fe67669" semnatura.txt || { echo "::error::APK semnat cu altă cheie decât cea permanentă"; exit 1; }
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: VerTech-Pontaj.apk }
 
