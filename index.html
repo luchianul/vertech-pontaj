@@ -93,7 +93,13 @@ body.live .proto-bar{display:none}
 #L .reset{border:1px solid rgba(255,255,255,.2);background:none;color:#C9D6D8;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700}
 #L .note{font-size:13px;color:#8A9A9E;margin-top:14px}
 </style>
-<section id="L" class="app on">
+<section id="SPL" class="app on" style="min-height:100vh;background:var(--bg);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px">
+  <img src="icons/icon-192.png" alt="" style="width:84px;height:84px;border-radius:22px">
+  <div style="font-weight:800;font-size:20px;color:var(--ink)">VerTech Pontaj</div>
+  <div class="spinner-border" style="color:var(--acc)" role="status" aria-label="Chargement"></div>
+</section>
+<style>#SPL.on{display:flex!important}</style>
+<section id="L" class="app">
   <div class="wrap">
     <div class="brand">
       <div class="bicon"><i class="bi bi-grid-1x2-fill"></i></div>
@@ -571,7 +577,19 @@ const API_URL = String(window.VERTECH_API || '').trim();
 const LIVE = !!API_URL;
 const SKEY = 'vertech_session';
 let SESSION = (() => { try { return JSON.parse(localStorage.getItem(SKEY) || 'null') || {}; } catch (e) { return {}; } })();
-function setSession(s) { SESSION = s || {}; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {} }
+const CKEY = 'vertech_c_';
+function cacheGet(k) { try { const r = localStorage.getItem(CKEY + k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function cacheSet(k, v) { try { localStorage.setItem(CKEY + k, JSON.stringify(v)); } catch (e) {} }
+function cacheClear() { try { Object.keys(localStorage).filter(k => k.indexOf(CKEY) === 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+// afișează imediat ce e în memorie, apoi cere date noi de la server
+function cached(key, fn, args, render) {
+  const c = LIVE ? cacheGet(key) : null;
+  if (c) { try { render(c, true); } catch (e) {} }
+  return api(fn, ...args).then(d => { if (LIVE) cacheSet(key, d); render(d, false); return d; })
+    .catch(e => { if (!c) throw e; });
+}
+function setSession(s) {
+  if (!s) cacheClear(); SESSION = s || {}; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {} }
 function api(fn, ...args) {
   return api_(fn, ...args).catch(e => {
     const m = (e && e.message) || '';
@@ -967,7 +985,7 @@ function showPhotos(pid, title) {
    ===================================================================== */
 let ADMIN_OK = false, TIMER = null;
 function showApp(id) {
-  ['L', 'U', 'A'].forEach(x => $(x).classList.toggle('on', x === id));
+  ['SPL', 'L', 'U', 'A'].forEach(x => $(x).classList.toggle('on', x === id));
   if (id !== 'U') $('u-suivi-root').innerHTML = '';
   if (id !== 'A') $('a-suivi-root').innerHTML = '';
   clearInterval(TIMER); TIMER = null;
@@ -1015,8 +1033,11 @@ let ME = null;
 const U = { data: [], stats: [], fact: [], sel: new Set(), edit: null, tab: 'pontaje', anPrev: null };
 
 function openUser(slug) {
-  api('getUser', slug).then(u => {
+  let started = false;
+  const start = u => {
     ME = u;
+    if (started) return;
+    started = true;
     showApp('U');
     $('u-back').style.display = (u.rol === 'admin' && ADMIN_OK) ? '' : 'none';
     const colab = u.rol === 'colab';
@@ -1032,12 +1053,13 @@ function openUser(slug) {
     uLoad();
     uCheckSuivi();
     TIMER = setInterval(uCheckSuivi, 60000);
-  }).catch(errBox);
+  };
+  cached('me:' + slug, 'getUser', [slug], start).catch(e => { if (LIVE && !started) showWelcome(e.message); else errBox(e); });
 }
 function uTabs() {
   const show = t => { const el = $('u-nav-' + t); if (el) el.style.display = ''; };
   if (ME.rol === 'admin') return ['stats', 'facturi', 'santiere', 'suivi'].forEach(show);
-  api('getTaburi', ME.slug).then(t => ['stats', 'facturi', 'santiere', 'suivi'].forEach(k => { if (t[k] !== false) show(k); }));
+  cached('tabs:' + ME.slug, 'getTaburi', [ME.slug], t => ['stats', 'facturi', 'santiere', 'suivi'].forEach(k => { const el = $('u-nav-' + k); if (el) el.style.display = t[k] !== false ? '' : 'none'; })).catch(() => {});
 }
 function uSwitch(tab) {
   U.tab = tab;
@@ -1055,13 +1077,15 @@ function uSwitch(tab) {
 function uLoad() {
   const an = $('u-an').value;
   if (U.tab === 'pontaje') $('u-title').innerText = 'Journal ' + ME.nume + ' ' + an;
-  loading('Chargement des données…');
-  api('getAppData', ME.slug, an).then(d => {
+  const key = 'data:' + ME.slug + ':' + an;
+  const hasCache = LIVE && !!cacheGet(key);
+  if (!hasCache) loading('Chargement des données…');
+  cached(key, 'getAppData', [ME.slug, an], d => {
     U.data = d.istoric; U.stats = d.stats;
     uWeeks(); uStats();
     if (U.tab === 'facturi') { uChips(); uFactLoad(); }
     if (U.tab === 'santiere') uSantLoad();
-    Swal.close();
+    if (!hasCache) Swal.close();
   }).catch(e => { Swal.close(); errBox(e); });
 }
 function uWeeks() {
@@ -1527,7 +1551,7 @@ function aBadge() {
     document.querySelectorAll('#A [data-badge="suivi"]').forEach(b => { b.innerText = n; b.style.display = n ? 'flex' : 'none'; b.title = n + ' matériel à commander'; });
   }).catch(() => {});
 }
-function aUsers() { api('listUsers').then(aRenderUsers).catch(errBox); }
+function aUsers() { cached('users', 'listUsers', [], aRenderUsers).catch(errBox); }
 function aRenderUsers(list) {
   AD.users = list;
   $('a-m-users').innerText = list.length; $('a-m-active').innerText = list.filter(u => u.activ).length;
@@ -1685,7 +1709,7 @@ function aJournalFilter() {
 }
 
 /* ---- linkuri externe ---- */
-function aLinks() { api('listLinks').then(aRenderLinks).catch(errBox); }
+function aLinks() { cached('links', 'listLinks', [], aRenderLinks).catch(errBox); }
 function aRenderLinks(list) {
   AD.links = list;
   $('a-lcount').innerText = list.length + ' liens ajoutés'; $('a-m-links').innerText = list.length;
@@ -1957,7 +1981,7 @@ if (LIVE && 'serviceWorker' in navigator && location.protocol === 'https:') { tr
 
 /* ---- pornire ---- */
 (function boot() {
-  if (!LIVE) { loadDB(); renderLauncher(); return; }
+  if (!LIVE) { loadDB(); showApp('L'); renderLauncher(); return; }
   document.body.classList.add('live');
   $('l-demo').style.display = 'none'; $('l-live').style.display = '';
   $('l-sub').innerText = 'Pointage professionnel';
