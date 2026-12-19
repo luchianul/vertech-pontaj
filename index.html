@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VerTech Pontaj</title>
+<meta name="claude:search" content="Prototype of a time-tracking app (pointage) for a small construction team, with demo data. Workers log daily hours, kilometres and parking, see weekly totals, create invoices and follow materials per worksite; an admin panel manages users, rates, external links and profit per worksite. Mobile-style white cards with an indigo accent and a dark sidebar, like a field-service or timesheet app.">
+<meta name="theme-color" content="#111329">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Pontaj">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="config.js" onerror="window.VERTECH_API=window.VERTECH_API||''"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#F3F4F6;color:#111827;overflow-x:clip}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.app{display:none}.app.on{display:block}
+body.live .proto-bar{display:none}
+.install-bar{display:none;margin:12px 15px 0;background:#111329;color:#fff;border-radius:16px;padding:12px 14px;align-items:center;gap:12px}
+.install-bar.on{display:flex}
+.install-bar button{border:0;border-radius:10px;font-weight:800;font-size:13px;padding:8px 12px;min-height:40px}
+.proto-bar{background:#111329;color:#C9CCE8;font-size:12px;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.proto-bar b{color:#fff}
+.proto-bar button{border:0;background:#2A2E55;color:#fff;border-radius:8px;font-size:12px;font-weight:700;padding:5px 11px;min-height:30px}
+.swal2-popup{border-radius:22px!important}
+.sv-card{background:#fff;border:1px solid #E5E7EB;border-radius:20px;margin:0 0 14px;box-shadow:0 4px 6px rgba(0,0,0,.05)}
+.sv-badge{border:0;border-radius:999px;font-size:11px;font-weight:800;padding:5px 8px;white-space:nowrap;cursor:pointer}
+.sv-badge option{color:#111827;background:#fff;font-weight:600}
+.sv-ico{border:0;background:#F3F4F6;border-radius:10px;width:32px;height:32px;color:#6B7280;flex-shrink:0}
+.sv-copy{border:0;background:#EEF2FF;color:#4F46E5;border-radius:8px;font-size:11px;font-weight:700;padding:5px 10px;text-decoration:none;display:inline-block}
+</style>
+</head>
+<body>
+
+<!-- ===================== ALEGERE PROFIL (doar în prototip) ===================== -->
+<style>
+#L{min-height:100vh;background:linear-gradient(180deg,#101226 0%,#1A1D3D 100%);color:#fff;padding:40px 18px}
+#L .wrap{max-width:720px;margin:0 auto}
+#L .brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+#L .bicon{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#7677FF,#4D4FE0);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 10px 25px rgba(91,92,235,.35)}
+#L h1{font-size:34px;font-weight:800;margin:0;letter-spacing:-.8px;line-height:1.05}
+#L .sub{color:#9CA1BD;font-size:14px;margin-top:4px}
+#L .lead{color:#C9CCE8;font-size:16px;max-width:60ch;margin:0 0 22px}
+#L .adm{width:100%;border:0;border-radius:18px;padding:18px 20px;background:linear-gradient(135deg,#5B5CEB,#4647C7);color:#fff;display:flex;align-items:center;gap:14px;font-weight:800;font-size:17px;text-align:left;box-shadow:0 12px 30px rgba(72,74,193,.35)}
+#L .adm small{display:block;font-weight:600;font-size:13px;color:#DADBFF}
+#L .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:16px 0 26px}
+#L .card-u{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);border-radius:16px;padding:14px;color:#fff;text-align:left;display:flex;align-items:center;gap:12px;min-height:64px}
+#L .card-u:hover{background:rgba(255,255,255,.1)}
+#L .av{width:40px;height:40px;border-radius:12px;background:#2A2E55;color:#BFC3FF;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+#L .role{font-size:12px;color:#9CA1BD}
+#L .reset{border:1px solid rgba(255,255,255,.2);background:none;color:#C9CCE8;border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700}
+#L .note{font-size:13px;color:#7F85A5;margin-top:14px}
+</style>
+<section id="L" class="app on">
+  <div class="wrap">
+    <div class="brand">
+      <div class="bicon"><i class="bi bi-grid-1x2-fill"></i></div>
+      <div><h1>VerTech Pontaj</h1><div class="sub" id="l-sub">Prototype · données de démonstration</div></div>
+    </div>
+    <div id="l-live" style="display:none">
+      <p class="lead" id="l-live-msg">Ouvrez le lien personnel envoyé par votre administrateur. Vous pouvez aussi le coller ici :</p>
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <input id="l-link" class="form-control" style="flex:1;min-width:220px;font-size:16px;border-radius:12px" placeholder="https://…/?u=…" aria-label="Lien personnel">
+        <button class="adm" style="width:auto;padding:12px 18px;font-size:15px" onclick="linkPaste()">Se connecter</button>
+      </div>
+      <button class="reset" onclick="aLogin()"><i class="bi bi-shield-lock me-1"></i>Administration</button>
+    </div>
+    <div id="l-demo">
+    <p class="lead">Choisissez un profil pour essayer l'application. Dans la version .exe et .apk, chaque personne ouvrira directement son propre accès.</p>
+    <button class="adm" onclick="aLogin()"><i class="bi bi-shield-lock-fill fs-3"></i><span>Administration<small>Protégée par un code PIN · démo : 1234</small></span></button>
+    <div id="l-users" class="grid"></div>
+    <button class="reset" onclick="resetDemo()"><i class="bi bi-arrow-counterclockwise me-1"></i>Réinitialiser les données de démo</button>
+    <div class="note">Les modifications restent dans ce navigateur. Aucune donnée n'est envoyée vers Google Sheets dans ce prototype.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== INTERFAȚA UTILIZATOR (interfata.html) ===================== -->
+<style>
+#U{--primary:#4F46E5;--primary-soft:#EEF2FF;--cash:#10B981;--cash-soft:#D1FAE5;--danger:#EF4444;--text-main:#111827;--text-muted:#6B7280;--border-color:#E5E7EB;background:#F3F4F6;min-height:100vh;padding-bottom:110px}
+#U .app-header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);padding:16px 20px 14px;z-index:1000;border-bottom:1px solid var(--border-color)}
+#U .app-header h1{font-size:24px;font-weight:800;margin:0;background:linear-gradient(135deg,var(--primary),#8B5CF6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1.15}
+#U .powered{font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.5px;margin-top:2px}
+#U .powered span{color:var(--primary);font-weight:800}
+#U .sel{background-color:var(--primary-soft);color:var(--primary);font-weight:700;border-radius:10px;border:0;font-size:14px}
+#U .back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;padding:6px 12px;border-radius:10px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:800;border:0}
+#U .app-nav{position:fixed;bottom:16px;left:16px;right:16px;max-width:720px;margin:0 auto;background:rgba(255,255,255,.88);backdrop-filter:blur(20px);border:1px solid rgba(0,0,0,.05);border-radius:25px;display:flex;padding:8px 0;box-shadow:0 10px 25px rgba(0,0,0,.1);z-index:1001}
+#U .nav-item{border:0;background:none;text-align:center;color:var(--text-muted);flex:1;font-size:12px;font-weight:600;position:relative;padding:2px 0;min-height:44px}
+#U .nav-item.active{color:var(--primary)}
+#U .nav-badge{position:absolute;top:-4px;left:55%;background:#EF4444;color:#fff;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:none;align-items:center;justify-content:center;padding:0 5px}
+#U .page{max-width:760px;margin:0 auto}
+#U .view-section{display:none}#U .view-section.active{display:block}
+#U .pro-card{background:#fff;border-radius:20px;padding:20px;margin:0 15px 16px;border:1px solid rgba(229,231,235,.6);box-shadow:0 4px 6px rgba(0,0,0,.05);position:relative;overflow:hidden}
+#U .card-cash{background:linear-gradient(135deg,#fff 0%,#f0fdf4 100%)!important;border:1px solid #bbf7d0!important}
+#U .card-cash::before{content:"ESPÈCES";position:absolute;top:12px;left:-18px;background:#10B981;color:#fff;font-size:9px;font-weight:900;padding:2px 22px;transform:rotate(-45deg);z-index:1}
+#U .week-separator{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:25px 20px 15px;font-size:13px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.2px}
+#U .week-separator::after{content:'';flex:1;height:1px;background:var(--border-color);min-width:20px}
+#U .wk-pill{padding:4px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:11px;letter-spacing:0;text-transform:none;white-space:nowrap}
+#U .summary-container{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px}
+#U .summary-card{background:#fff;padding:15px;border-radius:20px;box-shadow:0 4px 10px rgba(0,0,0,.05);text-align:center}
+#U .stat-card{background:#fff;border-radius:20px;padding:20px;margin:0 15px 15px}
+#U .fab{position:fixed;bottom:96px;right:20px;width:64px;height:64px;background:var(--primary);color:#fff;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:28px;border:0;z-index:999;box-shadow:0 8px 25px rgba(79,70,229,.4)}
+#U .st{display:inline-block;border-radius:999px;font-size:10px;font-weight:800;padding:3px 9px}
+</style>
+<section id="U" class="app">
+  <div class="proto-bar"><span><b>Prototype</b> · données de démo</span><button onclick="toLauncher()"><i class="bi bi-people me-1"></i>Profils</button></div>
+  <div class="app-header">
+    <div class="page">
+      <button id="u-back" class="back" onclick="openAdmin()" style="display:none"><i class="bi bi-arrow-left"></i> Admin</button>
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div style="min-width:0">
+          <h1 id="u-title">Journal</h1>
+          <div class="powered">propulsé par <span>VerTech</span></div>
+        </div>
+        <div id="u-selectors" class="d-flex flex-column gap-1" style="width:140px;flex-shrink:0">
+          <select id="u-an" class="form-select form-select-sm sel" onchange="uLoad()" aria-label="Année">
+            <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option>
+          </select>
+          <select id="u-week" class="form-select form-select-sm sel" onchange="uFilter()" aria-label="Semaine">
+            <option value="all">Toutes</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="install-bar" id="u-install"><i class="bi bi-phone fs-4"></i><div style="flex:1;font-size:14px;line-height:1.3"><b>Installez l'application</b><br><span style="color:#C9CCE8">Pour ouvrir votre pointage d'un geste.</span></div><button style="background:#5B5CEB;color:#fff" onclick="installApp()">Installer</button><button style="background:#2A2E55;color:#fff" onclick="installHide()" aria-label="Fermer"><i class="bi bi-x-lg"></i></button></div>
+    <div id="u-view-pontaje" class="view-section active"><div id="u-journal"></div></div>
+
+    <div id="u-view-stats" class="view-section">
+      <div class="summary-container">
+        <div class="summary-card"><div style="font-size:11px;font-weight:800;color:var(--cash);text-transform:uppercase">Encaissé</div><div id="u-inc" style="font-size:19px;font-weight:800">0.00 €</div></div>
+        <div class="summary-card"><div style="font-size:11px;font-weight:800;color:var(--danger);text-transform:uppercase">À encaisser</div><div id="u-deinc" style="font-size:19px;font-weight:800">0.00 €</div></div>
+      </div>
+      <div id="u-stats"></div>
+    </div>
+
+    <div id="u-view-facturi" class="view-section">
+      <div style="padding:15px">
+        <button onclick="uToggleForm()" class="btn btn-primary w-100 fw-bold d-flex justify-content-between align-items-center mb-3" style="border-radius:14px;padding:16px 20px;font-size:15px">
+          <span><i class="bi bi-receipt me-2"></i>Créer une nouvelle facture</span><i class="bi bi-chevron-down" id="u-chev"></i>
+        </button>
+        <div id="u-fform" style="display:none;background:#fff;border:1px solid var(--border-color);border-radius:14px;padding:16px;margin-bottom:14px">
+          <div class="mb-3"><label class="small fw-bold" for="u-fnum">Numéro de facture</label><input type="text" id="u-fnum" class="form-control" placeholder="ex : Facture 2026-05"></div>
+          <label class="small fw-bold d-block mb-2">Sélectionnez les semaines</label>
+          <div id="u-chips" style="border:1px solid var(--border-color);border-radius:10px;max-height:300px;overflow-y:auto;margin-bottom:14px"></div>
+          <div id="u-prev" style="display:none;background:var(--primary-soft);border-radius:10px;padding:12px 14px;margin-bottom:14px">
+            <div class="d-flex justify-content-between align-items-center">
+              <div><div style="font-size:11px;color:var(--primary);font-weight:700" id="u-prev-l"></div><div style="font-size:22px;font-weight:800" id="u-prev-t"></div></div>
+              <div style="font-size:12px;color:var(--text-muted);text-align:right"><div id="u-prev-h"></div><div id="u-prev-k"></div></div>
+            </div>
+          </div>
+          <div class="mb-3"><label class="small fw-bold" for="u-fobs">Observations (facultatif)</label><textarea id="u-fobs" class="form-control" rows="2"></textarea></div>
+          <button class="btn btn-success w-100 fw-bold" onclick="uFactCreate()" style="border-radius:12px;padding:13px"><i class="bi bi-check-circle me-2"></i>ENREGISTRER LA FACTURE</button>
+        </div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Factures créées</div>
+        <div id="u-flist"></div>
+      </div>
+    </div>
+
+    <div id="u-view-santiere" class="view-section"><div id="u-sant" style="padding:15px"></div></div>
+    <div id="u-view-suivi" class="view-section"><div id="u-suivi-root" style="padding:15px"></div></div>
+  </div>
+
+  <button class="fab" id="u-fab" onclick="uAdd()" aria-label="Ajouter un jour"><i class="bi bi-plus-lg"></i></button>
+
+  <nav class="app-nav" id="u-nav">
+    <button class="nav-item active" data-tab="pontaje" onclick="uSwitch('pontaje')"><i class="bi bi-journal-text d-block fs-4"></i>Journal</button>
+    <button class="nav-item" data-tab="stats" id="u-nav-stats" style="display:none" onclick="uSwitch('stats')"><i class="bi bi-bar-chart-fill d-block fs-4"></i>Stats</button>
+    <button class="nav-item" data-tab="facturi" id="u-nav-facturi" style="display:none" onclick="uSwitch('facturi')"><i class="bi bi-receipt d-block fs-4"></i>Factures</button>
+    <button class="nav-item" data-tab="santiere" id="u-nav-santiere" style="display:none" onclick="uSwitch('santiere')"><i class="bi bi-building d-block fs-4"></i>Chantiers</button>
+    <button class="nav-item" data-tab="suivi" id="u-nav-suivi" style="display:none" onclick="uSwitch('suivi')"><i class="bi bi-clipboard-check d-block fs-4"></i>Suivi<span class="nav-badge" id="u-badge"></span></button>
+  </nav>
+
+  <div class="modal fade" id="u-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0 rounded-4"><div class="modal-body p-4">
+      <h4 id="u-mtitle" class="fw-bold mb-4">Ajouter un jour</h4>
+      <div class="mb-3"><label class="small fw-bold" for="u-date">Date</label><input type="date" id="u-date" class="form-control"></div>
+      <div class="row mb-3">
+        <div class="col"><label class="small fw-bold" for="u-in">Heure d'arrivée</label><input type="time" id="u-in" class="form-control"></div>
+        <div class="col"><label class="small fw-bold" for="u-out">Heure de départ</label><input type="time" id="u-out" class="form-control"></div>
+      </div>
+      <div class="mb-3">
+        <label class="small fw-bold">Lieux / chantiers</label>
+        <div id="u-adr"></div>
+        <button type="button" class="btn btn-sm btn-light w-100 fw-bold mt-1" onclick="uAdrAdd()" style="border-radius:10px;color:var(--primary)"><i class="bi bi-plus-circle me-1"></i>Ajouter une adresse</button>
+        <div id="u-adr-info" class="small mt-2 fw-bold"></div>
+      </div>
+      <div class="row mb-3">
+        <div class="col"><label class="small fw-bold" for="u-km">KM</label><input type="number" id="u-km" class="form-control" inputmode="numeric"></div>
+        <div class="col"><label class="small fw-bold" for="u-prk">Parking (€)</label><input type="number" id="u-prk" class="form-control" step="0.01" inputmode="decimal"></div>
+      </div>
+      <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="u-cash"><label class="form-check-label fw-bold" for="u-cash">Paiement en espèces</label></div>
+      <div class="row mb-4" id="u-tarife">
+        <div class="col"><label class="small fw-bold text-muted" for="u-tH">€/H</label><input type="number" id="u-tH" class="form-control" step="0.01"></div>
+        <div class="col"><label class="small fw-bold text-muted" for="u-tK">€/KM</label><input type="number" id="u-tK" class="form-control" step="0.01"></div>
+      </div>
+      <button type="button" id="u-save" onclick="uSave()" class="btn btn-primary w-100 p-3 fw-bold shadow">ENREGISTRER</button>
+    </div></div></div>
+  </div>
+</section>
+
+<!-- ===================== PANOU ADMIN (Admin.html) ===================== -->
+<style>
+#A{--primary:#5B5CEB;--primary-dark:#4647C7;--primary-soft:#EEF0FF;--success:#10B981;--success-soft:#DFF8EE;--danger:#EF4444;--danger-soft:#FEECEC;--warning:#F59E0B;--sidebar:#111329;--text:#171A2D;--muted:#7B8096;--border:#E8EAF1;--shadow:0 12px 35px rgba(24,29,68,.07);--shadow-hover:0 18px 45px rgba(24,29,68,.12);background:#F5F6FA;color:var(--text);min-height:100vh}
+#A .sidebar{width:250px;background:linear-gradient(180deg,#101226 0%,#151832 100%);color:#fff;position:fixed;inset:0 auto 0 0;padding:25px 16px;z-index:1000;display:flex;flex-direction:column}
+#A .brand{display:flex;align-items:center;gap:12px;padding:5px 10px 30px}
+#A .brand-icon{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#7677FF,#4D4FE0);display:flex;align-items:center;justify-content:center;font-size:20px}
+#A .brand-title{font-size:16px;font-weight:800}
+#A .brand-sub{font-size:11px;color:#969BB7;margin-top:2px}
+#A .nav-label{color:#6F7495;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:0 12px;margin:7px 0 9px}
+#A .nav-menu{display:flex;flex-direction:column;gap:5px}
+#A .nav-btn{border:0;background:transparent;color:#9CA1BD;width:100%;padding:12px 13px;border-radius:13px;display:flex;align-items:center;gap:12px;text-align:left;font-size:14px;font-weight:600}
+#A .nav-btn i{font-size:18px;width:21px;text-align:center}
+#A .nav-btn:hover{background:rgba(255,255,255,.06);color:#fff}
+#A .nav-btn.active{color:#fff;background:linear-gradient(135deg,rgba(91,92,235,.95),rgba(76,78,206,.95))}
+#A .sidebar-bottom{margin-top:auto}
+#A .admin-mini{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:15px;padding:12px;display:flex;align-items:center;gap:10px}
+#A .admin-avatar{width:35px;height:35px;border-radius:11px;background:#2A2E55;display:flex;align-items:center;justify-content:center;color:#BFC3FF}
+#A .admin-mini strong{display:block;font-size:12px}#A .admin-mini span{font-size:11px;color:#7F85A5}
+#A .main{margin-left:250px;min-height:100vh}
+#A .topbar{height:74px;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 38px;position:sticky;top:0;z-index:900}
+#A .topbar h1{font-size:21px;font-weight:800;margin:0}
+#A .topbar p{font-size:13px;color:var(--muted);margin:3px 0 0}
+#A .page{padding:28px 38px 50px;max-width:1250px;margin:auto}
+#A .view{display:none}#A .view.active{display:block}
+#A .hero{background:linear-gradient(135deg,#fff 0%,#F3F2FF 100%);border:1px solid var(--border);border-radius:24px;padding:27px 29px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:23px}
+#A .eyebrow{font-size:12px;font-weight:800;color:var(--primary);margin-bottom:7px}
+#A .hero h2{font-size:26px;font-weight:800;margin:0}
+#A .hero p{font-size:14px;color:var(--muted);margin:7px 0 0}
+#A .hero-icon{width:84px;height:84px;border-radius:24px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--primary);flex-shrink:0}
+#A .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:25px}
+#A .metric{background:#fff;border:1px solid var(--border);border-radius:19px;padding:18px 20px;box-shadow:var(--shadow);display:flex;align-items:center;gap:13px}
+#A .metric-icon{width:44px;height:44px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+#A .metric:nth-child(2) .metric-icon{background:var(--success-soft);color:var(--success)}
+#A .metric:nth-child(3) .metric-icon{background:#FFF4D9;color:var(--warning)}
+#A .metric-label{font-size:12px;color:var(--muted);font-weight:700}
+#A .metric-value{font-size:22px;font-weight:800}
+#A .ok{color:#00C07A}
+#A .section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:25px 0 12px}
+#A .section-head h3{font-size:16px;font-weight:800;margin:0}
+#A .section-head span{font-size:13px;color:var(--muted)}
+#A .users-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#A .user-card{background:#fff;border:1px solid var(--border);border-radius:20px;padding:19px;box-shadow:var(--shadow);transition:.2s;cursor:pointer}
+#A .user-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover)}
+#A .user-card-top{display:flex;align-items:center;gap:13px}
+#A .big-avatar{width:51px;height:51px;border-radius:16px;background:linear-gradient(135deg,var(--primary-soft),#E3E5FF);color:var(--primary);font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#A .user-card h4{font-size:15px;font-weight:800;margin:0 0 4px}
+#A .status{font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px;display:inline-block}
+#A .status.active{background:var(--success-soft);color:#07845F}
+#A .status.inactive{background:var(--danger-soft);color:var(--danger)}
+#A .user-link{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#A .user-card-bottom{border-top:1px solid #F0F1F5;margin-top:16px;padding-top:13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#A .user-card-meta{font-size:12px;color:var(--muted)}
+#A .card-actions{display:flex;gap:5px;flex-wrap:wrap}
+#A .icon-btn{border:0;width:36px;height:36px;border-radius:10px;background:#F7F7FA;color:#73778D;display:flex;align-items:center;justify-content:center}
+#A .icon-btn:hover{background:var(--primary-soft);color:var(--primary)}
+#A .icon-btn.danger:hover{background:var(--danger-soft);color:var(--danger)}
+#A .journal-head{background:#fff;border:1px solid var(--border);border-radius:21px;padding:17px 20px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);margin-bottom:16px}
+#A .back-btn{width:40px;height:40px;border:0;border-radius:12px;background:#F5F6FA;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+#A .journal-avatar{width:45px;height:45px;border-radius:14px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+#A .journal-title{flex:1;min-width:0}
+#A .journal-title h2{font-size:16px;font-weight:800;margin:0}
+#A .journal-title p{font-size:12px;color:var(--muted);margin:3px 0 0}
+#A .select-clean{border:1px solid var(--border);border-radius:11px;padding:8px 10px;font-size:14px;font-weight:700;background:#fff;color:var(--primary)}
+#A .summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:21px}
+#A .summary{background:#fff;border:1px solid var(--border);border-radius:17px;padding:15px;box-shadow:var(--shadow)}
+#A .summary-label{font-size:12px;color:var(--muted);font-weight:800}
+#A .summary-value{font-size:19px;font-weight:800;margin-top:4px}
+#A .summary.green .summary-value{color:var(--success)}#A .summary.red .summary-value{color:var(--danger)}
+#A .week-title{display:flex;align-items:center;gap:11px;margin:22px 0 11px;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+#A .week-title:after{content:"";height:1px;background:var(--border);flex:1}
+#A .journal-card{background:#fff;border:1px solid var(--border);border-radius:19px;padding:17px;margin-bottom:11px;box-shadow:var(--shadow)}
+#A .journal-row{display:flex;justify-content:space-between;gap:15px}
+#A .journal-site{font-size:14px;font-weight:800}
+#A .journal-date{font-size:12px;color:var(--muted);margin-top:4px}
+#A .site-address{background:#F7F8FB;border-radius:10px;padding:9px 10px;margin:12px 0;font-size:13px;color:#666B80}
+#A .journal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#A .j-stat{background:#F7F8FB;border-radius:10px;text-align:center;padding:9px 5px}
+#A .j-stat strong{display:block;font-size:13px}#A .j-stat span{font-size:10px;color:var(--muted);font-weight:700}
+#A .read-only{display:inline-flex;align-items:center;gap:5px;background:#F3F4F8;color:#7A7E91;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;height:fit-content;white-space:nowrap}
+#A .empty{background:#fff;border:1px dashed #D9DBE6;border-radius:18px;padding:30px;text-align:center;color:var(--muted)}
+#A .empty i{font-size:30px;color:#C7C9D8;display:block;margin-bottom:8px}
+#A .empty strong{display:block;font-size:14px;color:#60657A}#A .empty span{font-size:13px}
+#A .sant-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+#A .sant-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;align-items:center;gap:14px}
+#A .sant-ico{width:38px;height:38px;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#A .sant-name{font-size:14px;font-weight:800;word-break:break-word}
+#A .sant-year{font-size:12px;color:var(--muted)}
+#A .sant-pill{background:var(--sidebar);color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:800;white-space:nowrap}
+#A .nav-badge{margin-left:auto;background:#EF4444;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:10px;display:none;align-items:center;justify-content:center;padding:0 6px}
+#A .fin-card{background:#fff;border:1px solid var(--border);border-radius:19px;margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden}
+#A .fin-head{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;flex-wrap:wrap}
+#A .fin-name{font-size:15px;font-weight:800;flex:1;min-width:0;word-break:break-word}
+#A .fin-profit{border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;white-space:nowrap}
+#A .fin-profit.pos{background:var(--success-soft);color:#07845F}#A .fin-profit.neg{background:var(--danger-soft);color:var(--danger)}
+#A .fin-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 18px 16px}
+#A .fin-box{background:#F7F8FB;border-radius:12px;padding:10px 12px}
+#A .fin-box span{display:block;font-size:11px;font-weight:800;color:var(--muted)}
+#A .fin-box strong{font-size:16px;font-weight:800}
+#A .fin-mats{border-top:1px solid var(--border);padding:14px 18px 18px;background:#FCFCFE}
+#A .fin-mat-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #E5E7EB;font-size:14px;flex-wrap:wrap}
+#A .fin-budget{padding:0 18px 16px;font-size:13px;color:#4B5063}
+#A .fin-bar{height:8px;background:#E8EAF1;border-radius:99px;margin-top:6px;overflow:hidden}
+#A .fin-bar div{height:100%;border-radius:99px}
+#A .fin-pdf{display:inline-flex;align-items:center;gap:4px;background:#EEF2FF;color:#4F46E5;border-radius:8px;font-size:11px;font-weight:700;padding:3px 8px;text-decoration:none;border:0}
+#A .mobile-nav{display:none}
+@media(max-width:900px){#A .sidebar{width:210px}#A .main{margin-left:210px}#A .page{padding:22px 18px 40px}#A .topbar{padding:0 18px}#A .users-grid{grid-template-columns:minmax(0,1fr)}#A .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  #A .sidebar{display:none}#A .main{margin-left:0;padding-bottom:70px}
+  #A .topbar{height:64px}#A .topbar h1{font-size:18px}#A .topbar p{display:none}
+  #A .page{padding:16px 13px 30px}
+  #A .hero{padding:20px}#A .hero h2{font-size:21px}#A .hero-icon{width:64px;height:64px;font-size:28px}
+  #A .metric{flex-direction:column;text-align:center;padding:12px 6px;gap:6px}
+  #A .summary-grid,#A .fin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #A .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;height:64px;background:rgba(255,255,255,.96);backdrop-filter:blur(15px);border-top:1px solid var(--border);z-index:1200;justify-content:space-around;padding:6px 4px}
+  #A .mobile-nav button{border:0;background:none;color:#9699A9;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;position:relative}
+  #A .mobile-nav i{font-size:19px}#A .mobile-nav button.active{color:var(--primary)}
+  #A .mobile-nav .nav-badge{position:absolute;top:0;right:8px;margin:0;min-width:16px;height:16px;font-size:10px;padding:0 4px}
+}
+</style>
+<section id="A" class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon"><i class="bi bi-grid-1x2-fill"></i></div><div><div class="brand-title">VerTech Admin</div><div class="brand-sub">Pointage professionnel</div></div></div>
+    <div class="nav-label">Administration</div>
+    <nav class="nav-menu">
+      <button class="nav-btn active" data-view="home" onclick="aTab('home')"><i class="bi bi-house-door-fill"></i><span>Accueil</span></button>
+      <button class="nav-btn" data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i><span>Utilisateurs</span></button>
+      <button class="nav-btn" data-view="linkuri" onclick="aTab('linkuri')"><i class="bi bi-link-45deg"></i><span>Liens externes</span></button>
+      <button class="nav-btn" data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i><span>Suivi chantiers</span><span class="nav-badge" data-badge="suivi"></span></button>
+      <button class="nav-btn" data-view="finante" onclick="aTab('finante')"><i class="bi bi-cash-coin"></i><span>Contrôle financier</span></button>
+      <button class="nav-btn" data-view="santiere" onclick="aTab('santiere')"><i class="bi bi-building"></i><span>Chantiers</span></button>
+      <button class="nav-btn" data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i><span>Mon pointage</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="admin-mini mb-2"><div class="admin-avatar"><i class="bi bi-shield-lock-fill"></i></div><div><strong>Administrateur</strong><span>Accès protégé par PIN</span></div></div>
+      <button class="nav-btn" onclick="installApp()"><i class="bi bi-phone"></i><span>Installer l'application</span></button>
+      <button class="nav-btn" onclick="aLogout()"><i class="bi bi-box-arrow-left"></i><span>Déconnexion</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="proto-bar"><span><b>Prototype</b> · données de démo</span><button onclick="toLauncher()"><i class="bi bi-people me-1"></i>Profils</button></div>
+    <header class="topbar"><div><h1 id="a-title">Accueil</h1><p>Gérez les utilisateurs et consultez leurs journaux</p></div></header>
+    <div class="page">
+
+      <section id="a-view-home" class="view active">
+        <div class="hero">
+          <div><div class="eyebrow">Tableau de bord administrateur</div><h2>Bienvenue</h2><p>Gérez rapidement les utilisateurs et leurs pointages.</p></div>
+          <div class="hero-icon"><i class="bi bi-buildings"></i></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-icon"><i class="bi bi-people-fill"></i></div><div><div class="metric-label">Utilisateurs</div><div class="metric-value" id="a-m-users">0</div></div></div>
+          <div class="metric"><div class="metric-icon"><i class="bi bi-person-check-fill"></i></div><div><div class="metric-label">Actifs</div><div class="metric-value" id="a-m-active">0</div></div></div>
+          <div class="metric"><div class="metric-icon"><i class="bi bi-box-seam"></i></div><div><div class="metric-label">À commander</div><div class="metric-value" id="a-m-cmd">0</div></div></div>
+          <div class="metric"><div class="metric-icon"><i class="bi bi-link-45deg"></i></div><div><div class="metric-label">Liens</div><div class="metric-value" id="a-m-links">0</div></div></div>
+        </div>
+        <div class="section-head"><h3>Administrateurs</h3><span>Cliquez sur une carte pour ouvrir</span></div><div id="a-h-admins" class="users-grid"></div>
+        <div class="section-head"><h3>Utilisateurs</h3><span>Cliquez sur une carte pour consulter le journal</span></div><div id="a-h-users" class="users-grid"></div>
+        <div class="section-head"><h3>Collaborateurs</h3><span>Accès limité au Suivi chantiers</span></div><div id="a-h-colabs" class="users-grid"></div>
+        <div class="section-head"><h3>Liens externes</h3><span>Cliquez sur une carte pour ouvrir</span></div><div id="a-h-links" class="users-grid"></div>
+      </section>
+
+      <section id="a-view-users" class="view">
+        <div class="section-head" style="margin-top:0">
+          <div><h3>Tous les utilisateurs</h3><span id="a-ucount"></span></div>
+          <button class="btn btn-sm" style="background:var(--primary);color:#fff;border-radius:10px;font-size:13px;font-weight:800" onclick="aAddUser()"><i class="bi bi-plus-lg me-1"></i>Ajouter un utilisateur</button>
+        </div>
+        <div class="section-head">
+          <h3>Activité des utilisateurs</h3>
+          <select id="a-chart-an" class="select-clean" onchange="aChart()" aria-label="Année"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option></select>
+        </div>
+        <div style="background:#fff;border:1px solid var(--border);border-radius:19px;padding:16px;box-shadow:var(--shadow);height:340px;margin-bottom:15px"><canvas id="a-chart"></canvas></div>
+        <div class="section-head" style="margin-top:0"><h3>Administrateurs</h3></div><div id="a-u-admins" class="users-grid"></div>
+        <div class="section-head"><h3>Utilisateurs</h3></div><div id="a-u-users" class="users-grid"></div>
+        <div class="section-head"><h3>Collaborateurs</h3></div><div id="a-u-colabs" class="users-grid"></div>
+      </section>
+
+      <section id="a-view-journal" class="view">
+        <div class="journal-head">
+          <button class="back-btn" onclick="aTab('users')" aria-label="Retour"><i class="bi bi-arrow-left"></i></button>
+          <div class="journal-avatar" id="a-j-av">?</div>
+          <div class="journal-title"><h2 id="a-j-nume">—</h2><p><i class="bi bi-eye me-1"></i>Consultation du journal · lecture seule</p></div>
+          <select id="a-j-an" class="select-clean" onchange="aJournalLoad()" aria-label="Année"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option></select>
+        </div>
+        <div class="summary-grid">
+          <div class="summary green"><div class="summary-label">Encaissé</div><div id="a-j-inc" class="summary-value">0.00 €</div></div>
+          <div class="summary red"><div class="summary-label">À encaisser</div><div id="a-j-deinc" class="summary-value">0.00 €</div></div>
+          <div class="summary"><div class="summary-label">Enregistrements</div><div id="a-j-rec" class="summary-value">0</div></div>
+          <div class="summary"><div class="summary-label">Filtre</div><select id="a-j-week" class="select-clean mt-1" style="width:100%" onchange="aJournalFilter()" aria-label="Semaine"><option value="all">Tous</option></select></div>
+        </div>
+        <div class="section-head" style="margin-top:4px"><h3>Statistiques hebdomadaires</h3><span>Lecture seule</span></div>
+        <div id="a-j-stats"></div>
+        <div class="section-head"><h3>Journal quotidien</h3><span>Ne peut pas être modifié depuis cette section</span></div>
+        <div id="a-j-list"></div>
+      </section>
+
+      <section id="a-view-linkuri" class="view">
+        <div class="section-head" style="margin-top:0">
+          <div><h3>Liens / projets externes</h3><span id="a-lcount"></span></div>
+          <button class="btn btn-sm" style="background:var(--primary);color:#fff;border-radius:10px;font-size:13px;font-weight:800" onclick="aLinkAdd()"><i class="bi bi-plus-lg me-1"></i>Ajouter un lien</button>
+        </div>
+        <div id="a-links" class="users-grid"></div>
+      </section>
+
+      <section id="a-view-santiere" class="view">
+        <div class="section-head" style="margin-top:0">
+          <div><h3>Heures par chantier</h3><span>Votre propre compte</span></div>
+          <select id="a-s-an" class="select-clean" onchange="aSant()" aria-label="Année"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option></select>
+        </div>
+        <div id="a-sant"></div>
+      </section>
+
+      <section id="a-view-suivi" class="view"><div id="a-suivi-root"></div></section>
+      <section id="a-view-finante" class="view"><div id="a-fin"></div></section>
+    </div>
+  </main>
+
+  <div class="mobile-nav">
+    <button class="active" data-view="home" onclick="aTab('home')"><i class="bi bi-house-door-fill"></i>Accueil</button>
+    <button data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i>Utilisateurs</button>
+    <button data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i>Suivi<span class="nav-badge" data-badge="suivi"></span></button>
+    <button data-view="finante" onclick="aTab('finante')"><i class="bi bi-cash-coin"></i>Finances</button>
+    <button data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i>Pointage</button>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+<script>
+/* =====================================================================
+   UTILITARE
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const fh = n => String(r2(n));
+const eur = n => (+n || 0).toFixed(2) + ' €';
+const fmtE = v => (Number(v) || 0).toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' €';
+const uid = () => Math.random().toString(16).slice(2, 10);
+const clone = o => o === undefined ? o : JSON.parse(JSON.stringify(o));
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const today = () => dstr(new Date());
+const JOURS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const jour = ds => { const [y, m, d] = ds.split('-').map(Number); return JOURS[new Date(y, m - 1, d).getDay()]; };
+
+// Săptămâna ISO + ANUL ISO (reparație: 29.12.2025 aparține săptămânii 1 din 2026)
+function isoWeek(ds) {
+  const [y, m, d] = String(ds).split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return { an: t.getUTCFullYear(), sapt: Math.ceil(((t - ys) / 864e5 + 1) / 7) };
+}
+function calcOre(a, b) {
+  if (!a || !b) return 0;
+  const [h1, m1] = a.split(':').map(Number), [h2, m2] = b.split(':').map(Number);
+  let d = h2 * 60 + m2 - (h1 * 60 + m1);
+  if (d < 0) d += 1440;
+  return r2(d / 60);
+}
+function slugify(s) {
+  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function parseStrada(str, totalH) {
+  str = String(str || '').trim();
+  if (!str) return [];
+  const out = [];
+  str.split(' + ').forEach(p => {
+    p = p.trim(); if (!p) return;
+    const m = p.match(/^(.*?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*h\s*\)$/i);
+    if (m) out.push({ nume: m[1].trim(), ore: parseFloat(m[2].replace(',', '.')) });
+    else out.push({ nume: p, ore: null });
+  });
+  if (out.length === 1 && out[0].ore === null) out[0].ore = totalH;
+  return out;
+}
+const toast = (icon, title, timer = 2000) => Swal.fire({ icon, title, toast: true, position: 'top-end', showConfirmButton: false, timer });
+const errBox = e => Swal.fire({ icon: 'error', title: 'Erreur', text: (e && e.message) || String(e) });
+const loading = t => Swal.fire({ title: t || 'Chargement…', allowOutsideClick: false, showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+// Comprimă o poză în browser (max 1600px, JPEG)
+function compressPhoto(file, max = 1600, q = 0.7) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.drawImage(img, 0, 0, c.width, c.height);
+        res({ data: c.toDataURL('image/jpeg', q), w: c.width, h: c.height });
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+/* =====================================================================
+   STRATUL API
+   În prototip, funcțiile din S rulează aici, în browser (date demo).
+   În aplicația .exe / .apk, API_URL va fi adresa Web App Apps Script,
+   iar api() va trimite {fn, args, token} prin POST. Restul codului rămâne la fel.
+   ===================================================================== */
+const API_URL = String(window.VERTECH_API || '').trim();
+const LIVE = !!API_URL;
+const SKEY = 'vertech_session';
+let SESSION = (() => { try { return JSON.parse(localStorage.getItem(SKEY) || 'null') || {}; } catch (e) { return {}; } })();
+function setSession(s) { SESSION = s || {}; try { if (s) localStorage.setItem(SKEY, JSON.stringify(s)); else localStorage.removeItem(SKEY); } catch (e) {} }
+function api(fn, ...args) {
+  return api_(fn, ...args).catch(e => {
+    const m = (e && e.message) || '';
+    if (m === 'LINK_INVALID') { setSession(null); showWelcome("Ce lien n'est plus valide. Demandez un nouveau lien à votre administrateur."); throw new Error("Lien invalide."); }
+    if (m === 'SESSION_EXPIRED') { setSession(null); ADMIN_OK = false; showWelcome('Session administrateur expirée. Reconnectez-vous.'); throw new Error('Session expirée.'); }
+    if (m === 'Failed to fetch' || m === 'Load failed' || m === 'NetworkError when attempting to fetch resource.') throw new Error('Pas de connexion internet. Réessayez dans un instant.');
+    throw e;
+  });
+}
+function api_(fn, ...args) {
+  if (!API_URL) {
+    return new Promise((res, rej) => setTimeout(() => {
+      try {
+        if (!S[fn]) throw new Error('Fonction inconnue : ' + fn);
+        const out = clone(S[fn](...args));
+        saveDB();
+        res(out);
+      } catch (e) { rej(e); }
+    }, 120));
+  }
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args, token: SESSION.token }) })
+    .then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j.data; });
+}
+
+/* =====================================================================
+   BAZA DE DATE DEMO (în aplicația reală: foile din Google Sheet)
+   ===================================================================== */
+const DB_KEY = 'vertech_demo_v1';
+const PHOTOS = {}; // pozele rămân doar în memorie în prototip
+let DB = null;
+
+function seedDB() {
+  let s = 11;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const adrese = ['Rue de la Station 14, Namur', 'Chaussée de Louvain 220, Wavre', 'Rue du Pont 3, Dinant', 'Avenue des Tilleuls 9, Gembloux', 'Rue Haute 41, Profondeville'];
+  DB = {
+    adminPin: '1234',
+    users: [
+      { id: 1, slug: 'jesus', nume: 'Jesus', data: '2026-09-30', activ: true, rol: 'admin' },
+      { id: 2, slug: 'jon', nume: 'Jon', data: '2026-09-30', activ: true, rol: 'user' },
+      { id: 3, slug: 'loic', nume: 'Loic', data: '2026-10-20', activ: true, rol: 'user' },
+      { id: 4, slug: 'gabi', nume: 'Gabi', data: '2026-10-10', activ: true, rol: 'colab' },
+      { id: 5, slug: 'ioan', nume: 'Ioan', data: '2026-10-10', activ: true, rol: 'colab' }
+    ],
+    jurnal: {}, facturi: {}, plati: {},
+    tarife: { jesus: { tH: 35, tK: 0.45 }, jon: { tH: 30, tK: 0.45 }, loic: { tH: 30, tK: 0.45 } },
+    taburi: { loic: { stats: true, facturi: false, santiere: true, suivi: true } },
+    links: [
+      { id: 1, nume: 'Gabi – pointage', url: 'https://example.com/gabi', data: '2026-09-30' },
+      { id: 2, nume: 'Ioan – pointage', url: 'https://example.com/ioan', data: '2026-09-30' }
+    ],
+    chantiers: [], items: [], fin: [], finMat: []
+  };
+  ['jesus', 'jon', 'loic'].forEach(slug => {
+    const L = [];
+    const t = DB.tarife[slug];
+    for (let d = new Date(2026, 8, 7); d <= new Date(2026, 11, 18); d.setDate(d.getDate() + 1)) {
+      const wd = d.getDay();
+      if (wd === 0 || wd === 6) continue;
+      if (slug === 'loic' && d < new Date(2026, 10, 2)) continue;
+      if (rnd() < 0.08) continue;
+      const ds = dstr(d);
+      const inn = rnd() < 0.5 ? '07:30' : '08:00';
+      const out = pick(['16:00', '16:30', '17:00', '15:30']);
+      const ore = calcOre(inn, out);
+      let strada = pick(adrese);
+      if (rnd() < 0.2) {
+        let a2 = pick(adrese); if (a2 === strada) a2 = adrese[(adrese.indexOf(a2) + 1) % adrese.length];
+        const h1 = Math.round(ore * rnd() * 2) / 2 || 1;
+        strada = strada + ' (' + h1 + 'h) + ' + a2 + ' (' + r2(ore - h1) + 'h)';
+      }
+      const w = isoWeek(ds).sapt;
+      L.push({ id: uid(), data: ds, in: inn, out, strada, ore, km: Math.round(rnd() * 16 + 4) * 10,
+               parcare: rnd() < 0.15 ? pick([4, 6, 8]) : 0, cash: slug === 'jon' && w === 47, tH: t.tH, tK: t.tK });
+    }
+    DB.jurnal[slug] = L; DB.facturi[slug] = []; DB.plati[slug] = {};
+  });
+  for (let w = 37; w <= 48; w++) DB.plati.jesus['2026-' + w] = true;
+  [45, 46].forEach(w => DB.plati.jon['2026-' + w] = true);
+  const f1 = S.createFactura('jon', { numar: 'Facture 2026-01', saptamani: [37, 38], an: 2026, obs: '' });
+  const f2 = S.createFactura('jon', { numar: 'Facture 2026-02', saptamani: [39, 40], an: 2026, obs: '' });
+  const f3 = S.createFactura('jon', { numar: 'Facture 2026-03', saptamani: [41, 42], an: 2026, obs: 'Acompte reçu' });
+  S.createFactura('jon', { numar: 'Facture 2026-04', saptamani: [43, 44], an: 2026, obs: '' });
+  S.setAvans('jon', f1.id, 0, true); S.setAvans('jon', f2.id, 0, true); S.setAvans('jon', f3.id, 1500, false);
+
+  const A = { id: 'a1b2c3d4', slug: 'jesus', nume: 'Rue de la Station 14, Namur', data: '2026-10-12', bons: [], modif: 3, autor: 'Admin' };
+  const B = { id: 'e5f6a7b8', slug: 'jesus', nume: 'Avenue des Tilleuls 9, Gembloux', data: '2026-10-13', bons: [], modif: 2, autor: 'Gabi' };
+  DB.chantiers.push(A, B);
+  const it = (ch, tip, text, status, autor, qte) => DB.items.push({ id: uid(), chId: ch.id, slug: 'jesus', tip, text, status, data: ch.data, autor, qte: qte || '', modPar: '', modLe: '' });
+  it(A, 'materiel', 'Câble 3G2.5', 'Livré', 'Admin', '100m');
+  it(A, 'materiel', 'Câble 3G6', 'Commandé', 'Admin', '30m');
+  it(A, 'materiel', 'Disjoncteur 16A', 'A commander', 'Admin', '5');
+  it(A, 'materiel', 'Différentiel 300mA', 'A commander', 'Admin', '1');
+  it(A, 'probleme', 'Tableau à déplacer côté garage', 'Ouvert', 'Admin');
+  it(A, 'afaire', 'Passer les gaines cuisine', 'À faire', 'Admin');
+  it(A, 'suppl', 'Prise extérieure terrasse', 'À facturer', 'Admin');
+  it(B, 'materiel', 'Prise', 'Livré', 'Gabi', '13');
+  it(B, 'materiel', 'Interrupteur + manette', 'Livré', 'Gabi', '1');
+  it(B, 'materiel', 'Boîte double', 'Commandé', 'Gabi', '3');
+  it(B, 'afaire', 'Finitions salon', 'Fait', 'Gabi');
+  DB.fin.push({ id: 'f1', nom: 'Rue de la Station 14, Namur', facture: 6800, mo: 2500, data: '2026-10-12', budget: 6000, suiviId: A.id });
+  DB.fin.push({ id: 'f2', nom: 'Avenue des Tilleuls 9, Gembloux', facture: 5400, mo: 2800, data: '2026-10-13', budget: 5000, suiviId: B.id });
+  DB.finMat.push({ id: uid(), chId: 'f1', desc: 'Facture grossiste 3545', montant: 877, data: '2026-10-14', url: '' });
+  DB.finMat.push({ id: uid(), chId: 'f1', desc: 'Facture quincaillerie 5657', montant: 698, data: '2026-10-20', url: '' });
+  DB.finMat.push({ id: uid(), chId: 'f2', desc: 'Facture grossiste 354', montant: 859, data: '2026-10-15', url: '' });
+  DB.finMat.push({ id: uid(), chId: 'f2', desc: 'Facture câbles 324', montant: 1000, data: '2026-10-22', url: '' });
+}
+function saveDB() { try { localStorage.setItem(DB_KEY, JSON.stringify(DB)); } catch (e) {} }
+function loadDB() {
+  try { const r = localStorage.getItem(DB_KEY); if (r) { DB = JSON.parse(r); return; } } catch (e) {}
+  seedDB(); saveDB();
+}
+
+/* =====================================================================
+   „SERVERUL” (va deveni Code.gs). Reparații incluse:
+   - totalurile pe săptămână se calculează din jurnal, din valorile reale
+     (nu din cum se afișează în foaie) → nu se mai pierd jumătățile de oră
+   - fără ID-uri dublate (ID unic la fiecare rând)
+   - plata e legată de AN + săptămână și se sincronizează cu facturile
+   - factura se calculează pe server, nu se ia suma de la client
+   ===================================================================== */
+const STATUTS = { materiel: ['A commander', 'Commandé', 'Livré'], probleme: ['Ouvert', 'Résolu'], afaire: ['À faire', 'Fait'], suppl: ['À facturer', 'Facturé'] };
+const TABS_DEF = { stats: true, facturi: true, santiere: true, suivi: true };
+
+function weekStats(slug, an) {
+  const map = {};
+  (DB.jurnal[slug] || []).forEach(r => {
+    const w = isoWeek(r.data); if (w.an != an) return;
+    const k = w.sapt;
+    if (!map[k]) map[k] = { an: w.an, sapt: k, h: 0, km: 0, sumH: 0, sumK: 0, prk: 0, zile: 0, zileCash: 0 };
+    const m = map[k];
+    m.h += +r.ore || 0; m.km += +r.km || 0; m.prk += +r.parcare || 0;
+    m.sumH += (+r.ore || 0) * (+r.tH || 0); m.sumK += (+r.km || 0) * (+r.tK || 0);
+    m.zile++; if (r.cash) m.zileCash++;
+  });
+  const fact = (DB.facturi[slug] || []).filter(f => f.an == an);
+  const plati = DB.plati[slug] || {};
+  return Object.values(map).map(m => {
+    const f = fact.find(x => x.saptamani.includes(m.sapt));
+    return {
+      an: m.an, sapt: m.sapt, h: r2(m.h), km: r2(m.km), sumH: r2(m.sumH), sumK: r2(m.sumK), prk: r2(m.prk),
+      total: r2(m.sumH + m.sumK + m.prk), zile: m.zile,
+      cash: m.zile > 0 && m.zileCash === m.zile,
+      facturat: !!f, factura: f ? f.numar : '',
+      platit: !!plati[m.an + '-' + m.sapt] || (f && f.status === 'Platit')
+    };
+  }).sort((a, b) => b.sapt - a.sapt);
+}
+function userOf(slug) {
+  const u = DB.users.find(x => x.slug === slug && x.activ);
+  if (!u) throw new Error('Lien invalide ou utilisateur désactivé.');
+  return u;
+}
+function tabOk(slug, tab) {
+  if (slug === '__admin') return true;
+  const u = userOf(slug);
+  if (u.rol === 'admin') return true;
+  if (u.rol === 'colab') return tab === 'suivi';
+  return (DB.taburi[slug] || TABS_DEF)[tab] !== false;
+}
+const adminUser = () => DB.users.find(u => u.rol === 'admin' && u.activ) || null;
+const linkFor = slug => location.href.split('?')[0].split('#')[0] + '?u=' + slug;
+
+const S = {
+  /* ---- utilizatori ---- */
+  loginAdmin(pin) { if (String(pin) !== String(DB.adminPin)) throw new Error('Code PIN incorrect.'); return { token: 'A.demo' }; },
+  logoutAdmin() { return true; },
+  loginLink(t) { return S.getUser(String(t)); },
+  regenLink(id) { const u = DB.users.find(x => x.id === id); if (!u) throw new Error('Utilisateur introuvable.'); return { ...u, link: linkFor(u.slug) }; },
+  reactivateUser(id) { const u = DB.users.find(x => x.id === id); if (u) u.activ = true; return true; },
+  getUser(slug) { const u = userOf(slug); return { ...u, link: linkFor(u.slug), suiviSlug: (adminUser() || u).slug }; },
+  listUsers() { return DB.users.map(u => ({ ...u, link: linkFor(u.slug), esteAdmin: u.rol === 'admin' })); },
+  createUser(nume, rol) {
+    nume = String(nume || '').trim();
+    if (!nume) throw new Error("Le nom de l'utilisateur est vide.");
+    let slug = slugify(nume);
+    if (!slug) throw new Error('Nom invalide.');
+    if (slug === 'admin') slug = 'admin-pontaj';
+    if (DB.users.some(u => u.slug === slug)) throw new Error('Il existe déjà un utilisateur : ' + slug);
+    if (rol === 'admin' && adminUser()) throw new Error('Il existe déjà un compte administrateur.');
+    const id = Math.max(0, ...DB.users.map(u => u.id)) + 1;
+    DB.users.push({ id, slug, nume, data: today(), activ: true, rol: rol || 'user' });
+    DB.jurnal[slug] = []; DB.facturi[slug] = []; DB.plati[slug] = {};
+    return { slug, nume, rol, link: linkFor(slug) };
+  },
+  deactivateUser(id) { const u = DB.users.find(x => x.id === id); if (u) u.activ = false; return true; },
+  deleteUser(id) {
+    const u = DB.users.find(x => x.id === id); if (!u) throw new Error('Utilisateur introuvable.');
+    ['jurnal', 'facturi', 'plati', 'tarife', 'taburi'].forEach(k => delete DB[k][u.slug]);
+    const chIds = DB.chantiers.filter(c => c.slug === u.slug).map(c => c.id);
+    DB.chantiers = DB.chantiers.filter(c => c.slug !== u.slug);
+    DB.items = DB.items.filter(i => !chIds.includes(i.chId));
+    DB.users = DB.users.filter(x => x.id !== id);
+    return { slug: u.slug };
+  },
+  getTarife(slug) { return DB.tarife[slug] || { tH: 30, tK: 0.45 }; },
+  setTarife(slug, tH, tK) { DB.tarife[slug] = { tH: +tH || 0, tK: +tK || 0 }; return true; },
+  getTaburi(slug) { return DB.taburi[slug] || TABS_DEF; },
+  setTaburi(slug, t) { DB.taburi[slug] = { stats: !!t.stats, facturi: !!t.facturi, santiere: !!t.santiere, suivi: !!t.suivi }; return true; },
+
+  /* ---- jurnal + statistici ---- */
+  getAppData(slug, an) {
+    const ist = (DB.jurnal[slug] || []).filter(r => isoWeek(r.data).an == an).sort((a, b) => b.data.localeCompare(a.data));
+    userOf(slug);
+    return { istoric: ist, stats: weekStats(slug, an) };
+  },
+  saveDay(slug, o) {
+    const u = userOf(slug);
+    if (!o.data) throw new Error('Choisissez une date !');
+    const list = DB.jurnal[slug] = DB.jurnal[slug] || [];
+    if (list.some(r => r.data === o.data && r.id !== o.id)) throw new Error('ALERTE : il existe déjà un pointage le ' + o.data);
+    let t = S.getTarife(slug);
+    if (u.rol === 'admin' && o.tH !== undefined) { t = { tH: +o.tH || 0, tK: +o.tK || 0 }; DB.tarife[slug] = t; }
+    const old = o.id ? list.find(r => r.id === o.id) : null;
+    if (old && u.rol !== 'admin') t = { tH: old.tH, tK: old.tK }; // la modificare păstrăm tariful zilei
+    const row = { id: o.id || uid(), data: o.data, in: o.in || '', out: o.out || '', strada: String(o.strada || '').trim(),
+                  ore: calcOre(o.in, o.out), km: +o.km || 0, parcare: +o.parcare || 0, cash: !!o.cash, tH: +t.tH, tK: +t.tK };
+    if (old) Object.assign(old, row); else list.push(row);
+    return true;
+  },
+  deleteDay(slug, id) { DB.jurnal[slug] = (DB.jurnal[slug] || []).filter(r => r.id !== id); return true; },
+  markWeekPaid(slug, an, sapt) {
+    (DB.plati[slug] = DB.plati[slug] || {})[an + '-' + sapt] = true;
+    // sincronizare: dacă toate săptămânile unei facturi sunt plătite → factura devine plătită
+    (DB.facturi[slug] || []).forEach(f => {
+      if (f.an == an && f.status !== 'Platit' && f.saptamani.every(w => DB.plati[slug][an + '-' + w])) { f.avans = f.total; f.status = 'Platit'; }
+    });
+    return true;
+  },
+
+  /* ---- facturi ---- */
+  getFacturi(slug, an) {
+    if (!tabOk(slug, 'facturi')) throw new Error('Accès interdit.');
+    return (DB.facturi[slug] || []).filter(f => f.an == an);
+  },
+  createFactura(slug, o) {
+    const numar = String(o.numar || '').trim();
+    if (!numar) throw new Error('Saisissez le numéro de facture !');
+    const sel = weekStats(slug, o.an).filter(s => o.saptamani.map(Number).includes(s.sapt));
+    if (!sel.length) throw new Error('Sélectionnez au moins une semaine !');
+    if (sel.some(s => s.facturat)) throw new Error('Une des semaines est déjà facturée.');
+    const sum = k => r2(sel.reduce((a, s) => a + s[k], 0));
+    const f = { id: uid(), numar, saptamani: sel.map(s => s.sapt).sort((a, b) => a - b), totalH: sum('h'), totalKM: sum('km'),
+                totalParcare: sum('prk'), total: sum('total'), an: +o.an, dataCreare: today(), obs: o.obs || '', avans: 0, status: 'Neplatit' };
+    (DB.facturi[slug] = DB.facturi[slug] || []).push(f);
+    return f;
+  },
+  editFactura(slug, id, numar, obs) {
+    const f = (DB.facturi[slug] || []).find(x => x.id === id); if (!f) throw new Error('Facture introuvable.');
+    if (!String(numar || '').trim()) throw new Error('Saisissez le numéro !');
+    f.numar = String(numar).trim(); f.obs = obs || ''; return true;
+  },
+  deleteFactura(slug, id) { DB.facturi[slug] = (DB.facturi[slug] || []).filter(x => x.id !== id); return true; },
+  setAvans(slug, id, avans, platit) {
+    const f = (DB.facturi[slug] || []).find(x => x.id === id); if (!f) throw new Error('Facture introuvable.');
+    let a = platit ? f.total : Math.min(Math.max(+avans || 0, 0), f.total);
+    f.avans = r2(a);
+    f.status = a <= 0 ? 'Neplatit' : (a >= f.total ? 'Platit' : 'Partial');
+    if (f.status === 'Platit') f.saptamani.forEach(w => (DB.plati[slug] = DB.plati[slug] || {})[f.an + '-' + w] = true);
+    return { avans: f.avans, status: f.status, rest: r2(f.total - f.avans) };
+  },
+
+  /* ---- șantiere (ore pe adresă) ---- */
+  getSantiere(slug, an) {
+    if (!tabOk(slug, 'santiere')) throw new Error('Accès interdit.');
+    const acc = {};
+    (DB.jurnal[slug] || []).forEach(r => {
+      const a = String(r.data).slice(0, 4); if (an && a != an) return;
+      parseStrada(r.strada, r.ore).forEach(x => {
+        const k = a + '|' + x.nume.toLowerCase().replace(/\s+/g, ' ');
+        if (!acc[k]) acc[k] = { santier: x.nume, an: a, ore: 0, zile: 0 };
+        acc[k].ore += x.ore || 0; acc[k].zile++;
+      });
+    });
+    return Object.values(acc).map(x => ({ ...x, ore: r2(x.ore) })).sort((a, b) => b.ore - a.ore);
+  },
+  getStatsToti(an) {
+    return DB.users.filter(u => u.activ && u.rol !== 'colab').map(u => {
+      const luni = new Array(12).fill(0);
+      (DB.jurnal[u.slug] || []).forEach(r => { if (r.data.slice(0, 4) == an) luni[+r.data.slice(5, 7) - 1] += +r.ore || 0; });
+      return { nume: u.nume, esteAdmin: u.rol === 'admin', luni: luni.map(h => Math.round(h * 10) / 10) };
+    });
+  },
+
+  /* ---- linkuri externe ---- */
+  listLinks() { return DB.links; },
+  addLink(nume, url) {
+    nume = String(nume || '').trim(); url = String(url || '').trim();
+    if (!nume || !url) throw new Error('Veuillez renseigner le nom et le lien.');
+    DB.links.push({ id: Math.max(0, ...DB.links.map(l => l.id)) + 1, nume, url, data: today() }); return true;
+  },
+  editLink(id, nume, url) { const l = DB.links.find(x => x.id === id); if (!l) throw new Error('Lien introuvable.'); l.nume = nume; l.url = url; return true; },
+  delLink(id) { DB.links = DB.links.filter(x => x.id !== id); return true; },
+
+  /* ---- suivi chantiers ---- */
+  getSuivi(viewer) {
+    if (!tabOk(viewer, 'suivi')) throw new Error('Accès interdit.');
+    const adm = adminUser(); if (!adm) return [];
+    return DB.chantiers.filter(c => c.slug === adm.slug).map((c, i) => ({ ...c, _i: i, items: DB.items.filter(x => x.chId === c.id) }))
+      .sort((a, b) => (b.modif - a.modif) || (b._i - a._i));
+  },
+  suiviCount() { return { materiel: DB.items.filter(i => i.tip === 'materiel' && i.status === 'A commander').length }; },
+  createChantier(nume, items, autor, photos) {
+    nume = String(nume || '').trim(); if (!nume) throw new Error('Le nom du chantier est vide.');
+    const adm = adminUser(); if (!adm) throw new Error('Aucun compte administrateur.');
+    const id = uid();
+    const c = { id, slug: adm.slug, nume, data: today(), bons: [], modif: Date.now(), autor: autor || '' };
+    if (photos && photos.length) c.bons.push(S._bon(photos));
+    DB.chantiers.push(c);
+    (items || []).forEach(it => {
+      const text = String(it.text || '').trim(); if (!STATUTS[it.tip] || !text) return;
+      DB.items.push({ id: uid(), chId: id, slug: adm.slug, tip: it.tip, text, status: STATUTS[it.tip][0], data: today(), autor: autor || '', qte: it.qte || '', modPar: '', modLe: '' });
+    });
+    return true;
+  },
+  _bon(photos) { const pid = uid(); PHOTOS[pid] = photos.map(p => p.data); return { pid, date: today(), n: photos.length }; },
+  _touch(chId) { const c = DB.chantiers.find(x => x.id === chId); if (c) c.modif = Date.now(); },
+  addBon(chId, photos) {
+    if (!photos || !photos.length) throw new Error('Aucune photo fournie.');
+    const c = DB.chantiers.find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
+    c.bons.push(S._bon(photos)); c.modif = Date.now(); return true;
+  },
+  delChantier(id) {
+    if (!DB.chantiers.some(c => c.id === id)) throw new Error('Chantier introuvable.');
+    DB.chantiers = DB.chantiers.filter(c => c.id !== id); DB.items = DB.items.filter(i => i.chId !== id); return true;
+  },
+  addItem(chId, tip, text, autor, qte) {
+    if (!STATUTS[tip]) throw new Error('Type inconnu : ' + tip);
+    text = String(text || '').trim(); if (!text) throw new Error('Le texte est vide.');
+    const c = DB.chantiers.find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
+    DB.items.push({ id: uid(), chId, slug: c.slug, tip, text, status: STATUTS[tip][0], data: today(), autor: autor || '', qte: qte || '', modPar: '', modLe: '' });
+    S._touch(chId); return true;
+  },
+  modItem(id, text, status, qte, autor) {
+    const i = DB.items.find(x => x.id === id); if (!i) throw new Error('Ligne introuvable.');
+    if (text != null) { if (!String(text).trim()) throw new Error('Le texte est vide.'); i.text = String(text).trim(); }
+    if (status) { if (!STATUTS[i.tip].includes(status)) throw new Error('Statut invalide.'); i.status = status; }
+    if (qte != null) i.qte = qte;
+    const d = new Date(); i.modPar = autor || ''; i.modLe = today() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    S._touch(i.chId); return true;
+  },
+  delItem(id) { const i = DB.items.find(x => x.id === id); if (i) S._touch(i.chId); DB.items = DB.items.filter(x => x.id !== id); return true; },
+
+  /* ---- control financiar ---- */
+  getFinante() {
+    const sv = {}; S.getSuivi('__admin').forEach(c => sv[c.id] = c);
+    return DB.fin.map(r => {
+      const mats = DB.finMat.filter(m => m.chId === r.id);
+      const matTotal = r2(mats.reduce((a, m) => a + m.montant, 0));
+      const s = r.suiviId ? sv[r.suiviId] : null;
+      return { ...r, mats, matTotal, profit: r2(r.facture - r.mo - matTotal),
+               suivi: s ? { nume: s.nume, bons: s.bons, materiel: s.items.filter(x => x.tip === 'materiel'), suppl: s.items.filter(x => x.tip === 'suppl') } : null };
+    }).reverse();
+  },
+  suiviList() { return S.getSuivi('__admin').map(c => ({ id: c.id, nume: c.nume })); },
+  saveFin(o) {
+    const nom = String(o.nom || '').trim(); if (!nom) throw new Error('Le nom du chantier est vide.');
+    const v = { nom, facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: o.suiviId || '' };
+    if (o.id) { const f = DB.fin.find(x => x.id === o.id); if (!f) throw new Error('Chantier introuvable.'); Object.assign(f, v); }
+    else DB.fin.push({ id: uid(), data: today(), ...v });
+    return true;
+  },
+  delFin(id) { DB.fin = DB.fin.filter(x => x.id !== id); DB.finMat = DB.finMat.filter(m => m.chId !== id); return true; },
+  addMats(chId, items) {
+    const ok = (items || []).filter(it => String(it.desc || '').trim() && +it.montant > 0);
+    if (!ok.length) throw new Error('Aucune facture valide.');
+    ok.forEach(it => {
+      let url = ''; if (it.photos && it.photos.length) { const pid = uid(); PHOTOS[pid] = it.photos.map(p => p.data); url = 'photo:' + pid; }
+      DB.finMat.push({ id: uid(), chId, desc: String(it.desc).trim(), montant: r2(it.montant), data: today(), url });
+    });
+    return true;
+  },
+  attachMat(id, photos) {
+    const m = DB.finMat.find(x => x.id === id); if (!m) throw new Error('Facture introuvable.');
+    const pid = uid(); PHOTOS[pid] = photos.map(p => p.data); m.url = 'photo:' + pid; return true;
+  },
+  delMat(id) { DB.finMat = DB.finMat.filter(x => x.id !== id); return true; }
+};
+
+function docBtn(b, cls, label, style) {
+  if (b && b.url && /^https?:\/\//.test(b.url)) return '<a class="' + cls + '" style="' + style + '" href="' + esc(b.url) + '" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>' + label + '</a>';
+  return '<button class="' + cls + '" style="' + style + '" onclick="showPhotos(\'' + esc(b && b.pid) + '\')"><i class="bi bi-file-earmark-pdf me-1"></i>' + label + '</button>';
+}
+function showPhotos(pid, title) {
+  const imgs = PHOTOS[pid];
+  if (!imgs) return Swal.fire({ icon: 'info', title: title || 'Photos', text: "Dans l'application, ce document s'ouvre en PDF depuis Google Drive. Le prototype ne garde les photos que jusqu'au rechargement de la page." });
+  Swal.fire({ title: title || 'Photos', width: 640, html: imgs.map(s => '<img src="' + s + '" style="max-width:100%;border-radius:10px;margin:6px 0">').join(''), confirmButtonColor: '#5B5CEB' });
+}
+
+/* =====================================================================
+   NAVIGARE ÎNTRE ECRANE
+   ===================================================================== */
+let ADMIN_OK = false, TIMER = null;
+function showApp(id) {
+  ['L', 'U', 'A'].forEach(x => $(x).classList.toggle('on', x === id));
+  if (id !== 'U') $('u-suivi-root').innerHTML = '';
+  if (id !== 'A') $('a-suivi-root').innerHTML = '';
+  clearInterval(TIMER); TIMER = null;
+  window.scrollTo(0, 0);
+}
+function toLauncher() { ADMIN_OK = false; if (LIVE) return showWelcome(); showApp('L'); renderLauncher(); }
+function showWelcome(msg) {
+  showApp('L');
+  $('l-live-msg').innerHTML = msg ? '<b style="color:#FCA5A5">' + esc(msg) + '</b><br>Ouvrez le lien personnel envoyé par votre administrateur, ou collez-le ici :'
+                                  : 'Ouvrez le lien personnel envoyé par votre administrateur. Vous pouvez aussi le coller ici :';
+}
+function linkPaste() {
+  const v = $('l-link').value.trim();
+  const m = v.match(/[?&]u=([^&#\s]+)/);
+  const tok = m ? decodeURIComponent(m[1]) : v;
+  if (!tok) return toast('warning', 'Collez votre lien personnel.');
+  loginWithLink(tok);
+}
+function loginWithLink(tok) {
+  loading('Connexion…');
+  api_('loginLink', tok).then(u => {
+    Swal.close();
+    setSession({ kind: 'user', token: tok, slug: u.slug });
+    openUser(u.slug);
+  }).catch(e => { Swal.close(); showWelcome((e.message === 'LINK_INVALID') ? "Ce lien n'est pas valide ou a été remplacé. Demandez un nouveau lien à votre administrateur." : e.message); });
+}
+function renderLauncher() {
+  api('listUsers').then(list => {
+    const rolLbl = { admin: 'Administrateur · son pointage', user: 'Utilisateur · pointage', colab: 'Collaborateur · Suivi uniquement' };
+    $('l-users').innerHTML = list.filter(u => u.activ).map(u =>
+      '<button class="card-u" onclick="openUser(\'' + esc(u.slug) + '\')"><span class="av">' + esc(u.nume.charAt(0).toUpperCase()) + '</span>' +
+      '<span><b>' + esc(u.nume) + '</b><br><span class="role">' + rolLbl[u.rol] + '</span></span></button>').join('');
+  }).catch(errBox);
+}
+function resetDemo() {
+  Swal.fire({ title: 'Réinitialiser la démo ?', text: 'Toutes vos modifications dans ce prototype seront effacées.', icon: 'warning', showCancelButton: true,
+              confirmButtonColor: '#EF4444', confirmButtonText: 'Réinitialiser', cancelButtonText: 'Annuler' })
+    .then(r => { if (r.isConfirmed) { seedDB(); saveDB(); renderLauncher(); toast('success', 'Démo réinitialisée'); } });
+}
+
+/* =====================================================================
+   INTERFAȚA UTILIZATOR
+   ===================================================================== */
+let ME = null;
+const U = { data: [], stats: [], fact: [], sel: new Set(), edit: null, tab: 'pontaje', anPrev: null };
+
+function openUser(slug) {
+  api('getUser', slug).then(u => {
+    ME = u;
+    showApp('U');
+    $('u-back').style.display = (u.rol === 'admin' && ADMIN_OK) ? '' : 'none';
+    const colab = u.rol === 'colab';
+    $('u-fab').style.display = colab ? 'none' : '';
+    $('u-nav').style.display = colab ? 'none' : '';
+    $('u-selectors').style.display = colab ? 'none' : '';
+    $('u-tarife').style.display = u.rol === 'admin' ? '' : 'none';
+    document.querySelectorAll('#u-nav .nav-item').forEach(b => { if (b.dataset.tab !== 'pontaje') b.style.display = 'none'; });
+    if (colab) { uSwitch('suivi'); $('u-title').innerText = 'Suivi chantiers'; return; }
+    uTabs();
+    installOffer();
+    uSwitch('pontaje');
+    uLoad();
+    uCheckSuivi();
+    TIMER = setInterval(uCheckSuivi, 60000);
+  }).catch(errBox);
+}
+function uTabs() {
+  const show = t => { const el = $('u-nav-' + t); if (el) el.style.display = ''; };
+  if (ME.rol === 'admin') return ['stats', 'facturi', 'santiere', 'suivi'].forEach(show);
+  api('getTaburi', ME.slug).then(t => ['stats', 'facturi', 'santiere', 'suivi'].forEach(k => { if (t[k] !== false) show(k); }));
+}
+function uSwitch(tab) {
+  U.tab = tab;
+  document.querySelectorAll('#U .view-section').forEach(v => v.classList.remove('active'));
+  $('u-view-' + tab).classList.add('active');
+  document.querySelectorAll('#u-nav .nav-item').forEach(n => n.classList.toggle('active', n.dataset.tab === tab));
+  const an = $('u-an').value;
+  $('u-title').innerText = { stats: 'Statistiques', facturi: 'Factures', santiere: 'Chantiers', suivi: 'Suivi chantiers' }[tab] || ('Journal ' + ME.nume + ' ' + an);
+  $('u-fab').style.display = (tab === 'pontaje' && ME.rol !== 'colab') ? '' : 'none';
+  if (tab === 'santiere') uSantLoad();
+  if (tab === 'suivi') SV.load('u');
+  if (tab === 'facturi') { uChips(); uFactLoad(); }
+  window.scrollTo(0, 0);
+}
+function uLoad() {
+  const an = $('u-an').value;
+  if (U.tab === 'pontaje') $('u-title').innerText = 'Journal ' + ME.nume + ' ' + an;
+  loading('Chargement des données…');
+  api('getAppData', ME.slug, an).then(d => {
+    U.data = d.istoric; U.stats = d.stats;
+    uWeeks(); uStats();
+    if (U.tab === 'facturi') { uChips(); uFactLoad(); }
+    if (U.tab === 'santiere') uSantLoad();
+    Swal.close();
+  }).catch(e => { Swal.close(); errBox(e); });
+}
+function uWeeks() {
+  const sel = $('u-week'), an = $('u-an').value;
+  const prev = sel.value, same = U.anPrev === an; U.anPrev = an;
+  const now = isoWeek(today()), curYear = String(now.an) === an;
+  const ws = [...new Set(U.data.map(r => isoWeek(r.data).sapt))];
+  if (curYear && !ws.includes(now.sapt)) ws.push(now.sapt);
+  ws.sort((a, b) => a - b);
+  sel.innerHTML = '<option value="all">Toutes</option>' + ws.map(s => '<option value="' + s + '">Sem. ' + s + (curYear && s === now.sapt ? ' (actuelle)' : '') + '</option>').join('');
+  let v = curYear ? String(now.sapt) : 'all';
+  if (same && prev && sel.querySelector('option[value="' + prev + '"]')) v = prev;
+  sel.value = v;
+  uFilter();
+}
+function uFilter() {
+  const w = $('u-week').value;
+  uJournal(w === 'all' ? U.data : U.data.filter(r => String(isoWeek(r.data).sapt) === w));
+}
+function uJournal(items) {
+  const el = $('u-journal');
+  if (!items.length) { el.innerHTML = '<p class="text-center mt-5 text-muted">Aucun enregistrement trouvé.<br><small>Appuyez sur + pour ajouter une journée.</small></p>'; return; }
+  const tot = {};
+  items.forEach(r => { const w = isoWeek(r.data).sapt; tot[w] = tot[w] || { h: 0, km: 0, prk: 0 }; tot[w].h += r.ore; tot[w].km += r.km; tot[w].prk += r.parcare; });
+  let last = null, h = '';
+  items.forEach(r => {
+    const w = isoWeek(r.data).sapt;
+    if (w !== last) { const t = tot[w]; h += '<div class="week-separator"><span>Semaine ' + w + '</span><span class="wk-pill">' + fh(t.h) + 'h · ' + fh(t.km) + 'km · P ' + t.prk.toFixed(2) + '€</span></div>'; last = w; }
+    h += '<div class="pro-card ' + (r.cash ? 'card-cash' : '') + '">' +
+      '<div class="d-flex justify-content-between align-items-start mb-3"><div>' +
+        '<div class="fw-bold fs-5">' + jour(r.data) + '</div>' +
+        '<div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>' + esc(r.data) + '<span class="mx-2 text-secondary">|</span><i class="bi bi-clock me-1"></i>' + esc(r.in) + ' - ' + esc(r.out) + '</div>' +
+      '</div><div class="d-flex gap-1">' +
+        '<button class="btn btn-sm rounded-pill bg-light text-primary" onclick="uEdit(\'' + r.id + '\')" aria-label="Modifier"><i class="bi bi-pencil-square"></i></button>' +
+        '<button class="btn btn-sm rounded-pill bg-light text-danger" onclick="uDel(\'' + r.id + '\')" aria-label="Supprimer"><i class="bi bi-trash3"></i></button>' +
+      '</div></div>' +
+      '<div class="p-2 rounded-3 bg-light mb-3 small"><i class="bi bi-geo-alt-fill text-danger me-2"></i>' + (esc(r.strada) || 'Lieu non spécifié') + '</div>' +
+      '<div class="row g-2 text-center">' +
+        '<div class="col-4"><div class="p-2 rounded-3 bg-light"><div class="text-primary small fw-bold">' + fh(r.ore) + 'h</div><div style="font-size:10px">HEURES</div></div></div>' +
+        '<div class="col-4"><div class="p-2 rounded-3 bg-light"><div class="text-danger small fw-bold">' + fh(r.km) + 'km</div><div style="font-size:10px">DIST.</div></div></div>' +
+        '<div class="col-4"><div class="p-2 rounded-3 bg-light"><div class="text-success small fw-bold">' + fh(r.parcare) + '€</div><div style="font-size:10px">PARK.</div></div></div>' +
+      '</div></div>';
+  });
+  el.innerHTML = h;
+}
+function uStats() {
+  let inc = 0, deinc = 0;
+  const el = $('u-stats');
+  if (!U.stats.length) { el.innerHTML = '<p class="text-center mt-5 text-muted">Aucune statistique.</p>'; $('u-inc').innerText = $('u-deinc').innerText = '0.00 €'; return; }
+  el.innerHTML = U.stats.map(s => {
+    if (s.platit) inc += s.total; else deinc += s.total;
+    const c = s.platit ? ['rgba(16,185,129,.2)', '#bbf7d0', 'var(--cash)'] : ['rgba(239,68,68,.2)', '#fecaca', 'var(--danger)'];
+    return '<div class="stat-card" style="box-shadow:0 10px 25px ' + c[0] + ';border:1px solid ' + c[1] + '">' +
+      '<div class="d-flex justify-content-between align-items-start mb-3"><div>' +
+        '<div class="text-muted small fw-bold">SEMAINE ' + s.sapt + (s.cash ? ' <span class="st" style="background:var(--cash-soft);color:var(--cash)">ESPÈCES</span>' : '') + (s.facturat ? ' <span class="st" style="background:var(--primary-soft);color:var(--primary)">' + esc(s.factura) + '</span>' : '') + '</div>' +
+        '<div style="font-size:22px;font-weight:800;color:' + c[2] + '">' + eur(s.total) + '</div></div><div>' +
+        (s.platit ? '<span class="badge rounded-pill px-3 py-2" style="background:var(--cash-soft);color:var(--cash);font-weight:800;border:1px solid var(--cash)"><i class="bi bi-check-circle-fill"></i> PAYÉ</span>'
+                  : '<button class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" onclick="uPay(' + s.sapt + ')">ENCAISSER</button>') +
+      '</div></div>' +
+      '<div class="d-flex justify-content-between pt-2 mt-2" style="border-top:1px dashed #eee;font-size:13px;color:var(--text-muted)">' +
+        '<span><i class="bi bi-clock"></i> ' + fh(s.h) + 'h</span><span><i class="bi bi-speedometer2"></i> ' + fh(s.km) + 'km</span><span><i class="bi bi-p-circle"></i> ' + fh(s.prk) + '€</span>' +
+      '</div></div>';
+  }).join('');
+  $('u-inc').innerText = eur(inc); $('u-deinc').innerText = eur(deinc);
+}
+function uPay(sapt) {
+  const an = $('u-an').value;
+  Swal.fire({ title: 'Confirmez l’encaissement ?', text: 'La semaine ' + sapt + ' (' + an + ') sera marquée comme payée.', icon: 'question', showCancelButton: true,
+              confirmButtonColor: '#10B981', confirmButtonText: 'Oui, j’ai reçu l’argent !', cancelButtonText: 'Annuler' })
+    .then(r => { if (r.isConfirmed) api('markWeekPaid', ME.slug, an, sapt).then(() => { try { confetti({ particleCount: 150, spread: 70, origin: { y: .6 } }); } catch (e) {} uLoad(); }).catch(errBox); });
+}
+
+/* ---- adăugare / modificare zi ---- */
+const uModal = () => bootstrap.Modal.getOrCreateInstance($('u-modal'));
+function uFillTarife() { api('getTarife', ME.slug).then(t => { $('u-tH').value = t.tH; $('u-tK').value = t.tK; }); }
+function uAdd() {
+  U.edit = null;
+  ['u-in', 'u-out', 'u-km', 'u-prk'].forEach(i => $(i).value = '');
+  $('u-cash').checked = false; $('u-date').value = today();
+  uAdrSet(''); $('u-mtitle').innerText = 'Ajouter un jour'; uFillTarife(); uModal().show();
+}
+function uEdit(id) {
+  const r = U.data.find(x => x.id === id); if (!r) return;
+  U.edit = id;
+  $('u-date').value = r.data; $('u-in').value = r.in; $('u-out').value = r.out;
+  uAdrSet(r.strada); $('u-km').value = r.km; $('u-prk').value = r.parcare; $('u-cash').checked = !!r.cash;
+  $('u-mtitle').innerText = 'Modifier la journée'; $('u-tH').value = r.tH; $('u-tK').value = r.tK; uModal().show();
+}
+function uSave() {
+  if (!$('u-date').value) return toast('warning', 'Choisissez une date !', 3000);
+  const adr = uAdrRead();
+  if (adr.length > 1 && adr.some(a => !(a.ore > 0))) return toast('warning', "Indiquez l'heure de fin pour chaque adresse !", 3000);
+  const btn = $('u-save'); btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+  const o = { id: U.edit, data: $('u-date').value, in: $('u-in').value, out: $('u-out').value, strada: uAdrBuild(adr),
+              km: $('u-km').value, parcare: $('u-prk').value, cash: $('u-cash').checked };
+  if (ME.rol === 'admin') { o.tH = $('u-tH').value; o.tK = $('u-tK').value; }
+  api('saveDay', ME.slug, o).then(() => { uModal().hide(); uLoad(); toast('success', 'Enregistré !'); })
+    .catch(errBox).finally(() => { btn.disabled = false; btn.innerText = 'ENREGISTRER'; });
+}
+function uDel(id) {
+  const r = U.data.find(x => x.id === id);
+  const st = r && U.stats.find(s => s.sapt === isoWeek(r.data).sapt);
+  Swal.fire({ title: 'Supprimer cette journée ?', html: 'Cette action est irréversible !' + (st && st.facturat ? '<br><b style="color:#EF4444">Attention : cette semaine est déjà sur ' + esc(st.factura) + '.</b>' : ''),
+              icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Oui, supprimer !', cancelButtonText: 'Non' })
+    .then(x => { if (x.isConfirmed) api('deleteDay', ME.slug, id).then(uLoad).catch(errBox); });
+}
+
+/* ---- adrese multiple ---- */
+function uAdrAdd(nume, pana) {
+  const div = document.createElement('div');
+  div.className = 'adr-row d-flex gap-2 mb-2';
+  div.innerHTML = '<input type="text" class="form-control adr-n" placeholder="Adresse / chantier" style="flex:1;min-width:0">' +
+    '<input type="time" class="form-control adr-p" title="Jusqu\'à quelle heure ?" style="width:112px">' +
+    '<button type="button" class="btn btn-light text-danger" onclick="uAdrDel(this)" aria-label="Retirer"><i class="bi bi-x-lg"></i></button>';
+  div.querySelector('.adr-n').value = nume || ''; div.querySelector('.adr-p').value = pana || '';
+  div.querySelectorAll('input').forEach(i => i.addEventListener('input', uAdrInfo));
+  $('u-adr').appendChild(div); uAdrInfo();
+}
+function uAdrDel(btn) {
+  const row = btn.closest('.adr-row');
+  if ($('u-adr').children.length <= 1) row.querySelectorAll('input').forEach(i => i.value = ''); else row.remove();
+  uAdrInfo();
+}
+function addTime(t, ore) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number), x = Math.round(h * 60 + m + ore * 60) % 1440;
+  return pad(Math.floor(x / 60)) + ':' + pad(x % 60);
+}
+function uAdrRead() {
+  const inn = $('u-in').value, out = $('u-out').value;
+  const rows = [...document.querySelectorAll('#u-adr .adr-row')].map(r => ({ nume: r.querySelector('.adr-n').value.trim().replace(/\s\+\s/g, ' & '), pana: r.querySelector('.adr-p').value })).filter(r => r.nume);
+  if (rows.length <= 1) return rows.map(r => ({ nume: r.nume, ore: '' }));
+  let start = inn;
+  return rows.map((r, i) => { const end = i === rows.length - 1 ? out : r.pana; const o = (start && end) ? calcOre(start, end) : 0; start = end; return { nume: r.nume, ore: o }; });
+}
+function uAdrBuild(a) {
+  if (a.length === 1 && !a[0].ore) return a[0].nume;
+  return a.map(x => x.ore ? x.nume + ' (' + fh(x.ore) + 'h)' : x.nume).join(' + ');
+}
+function uAdrSet(str) {
+  $('u-adr').innerHTML = '';
+  const t = String(str || '').trim();
+  if (!t) return uAdrAdd();
+  let cur = $('u-in').value;
+  t.split(' + ').forEach(p => {
+    const m = p.trim().match(/^(.*?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*h\s*\)$/i);
+    if (m) { cur = addTime(cur, parseFloat(m[2].replace(',', '.'))); uAdrAdd(m[1].trim(), cur); } else uAdrAdd(p.trim(), '');
+  });
+}
+function uAdrInfo() {
+  const rows = document.querySelectorAll('#u-adr .adr-row'), out = $('u-out').value;
+  rows.forEach((row, i) => {
+    const p = row.querySelector('.adr-p');
+    if (rows.length === 1) { p.style.display = 'none'; return; }
+    p.style.display = ''; const last = i === rows.length - 1; p.disabled = last; if (last) p.value = out;
+  });
+  const a = uAdrRead(), info = $('u-adr-info');
+  if (a.length < 2) { info.innerHTML = ''; return; }
+  const bad = a.some(x => !(x.ore > 0));
+  info.style.color = bad ? '#F59E0B' : 'var(--cash)';
+  info.innerText = bad ? '⚠ Complétez les heures d\'arrivée, de départ et « jusqu\'à »' : a.map(x => x.nume + ' : ' + fh(x.ore) + 'h').join(' · ');
+}
+$('u-in').addEventListener('input', uAdrInfo);
+$('u-out').addEventListener('input', uAdrInfo);
+
+/* ---- facturi ---- */
+function uToggleForm() { const d = $('u-fform'), open = d.style.display !== 'none'; d.style.display = open ? 'none' : 'block'; $('u-chev').className = open ? 'bi bi-chevron-down' : 'bi bi-chevron-up'; }
+function uChips() {
+  U.sel.clear();
+  const el = $('u-chips');
+  if (!U.stats.length) { el.innerHTML = '<p class="text-muted small text-center p-3">Aucune semaine disponible.</p>'; uPreview(); return; }
+  el.innerHTML = U.stats.map((s, i) => {
+    const blocked = s.facturat || s.cash;
+    const badge = s.facturat ? '<span style="font-size:10px;color:#EF4444;font-weight:700;margin-left:4px">FACTURÉ</span>'
+                : s.cash ? '<span style="font-size:10px;color:#10B981;font-weight:800;background:#D1FAE5;padding:2px 6px;border-radius:6px;margin-left:4px">ESPÈCES</span>' : '';
+    return '<label style="display:flex;align-items:center;gap:12px;padding:12px 14px;' + (i < U.stats.length - 1 ? 'border-bottom:1px solid var(--border-color);' : '') + 'cursor:' + (blocked ? 'default' : 'pointer') + ';opacity:' + (blocked ? .45 : 1) + ';background:' + (s.cash ? '#f0fdf4' : 'transparent') + '">' +
+      '<input type="checkbox" onchange="uToggleSapt(' + s.sapt + ',this.checked)" ' + (blocked ? 'disabled' : '') + ' style="width:20px;height:20px;accent-color:var(--primary);flex-shrink:0">' +
+      '<div style="flex:1"><div style="font-weight:700;font-size:14px">Semaine ' + s.sapt + ' ' + badge + '</div>' +
+      '<div style="font-size:12px;color:var(--text-muted)">' + fh(s.h) + 'h · ' + fh(s.km) + 'km' + (s.prk > 0 ? ' · <span style="color:#10B981;font-weight:600">P:' + s.prk.toFixed(2) + '€</span>' : '') + '</div></div>' +
+      '<div style="font-weight:800;color:' + (s.cash ? 'var(--cash)' : 'var(--primary)') + ';font-size:14px">' + eur(s.total) + '</div></label>';
+  }).join('');
+  uPreview();
+}
+function uToggleSapt(s, on) { if (on) U.sel.add(s); else U.sel.delete(s); uPreview(); }
+function uPreview() {
+  let t = 0, h = 0, k = 0;
+  U.stats.forEach(s => { if (U.sel.has(s.sapt)) { t += s.total; h += s.h; k += s.km; } });
+  $('u-prev').style.display = U.sel.size ? 'block' : 'none';
+  $('u-prev-l').innerText = U.sel.size + ' semaine' + (U.sel.size > 1 ? 's sélectionnées' : ' sélectionnée');
+  $('u-prev-t').innerText = eur(t); $('u-prev-h').innerText = fh(h) + 'h'; $('u-prev-k').innerText = Math.round(k) + 'km';
+}
+function uFactCreate() {
+  if (!U.sel.size) return toast('warning', 'Sélectionnez au moins une semaine !', 2500);
+  const numar = $('u-fnum').value.trim();
+  if (!numar) return toast('warning', 'Saisissez le numéro de facture !', 2500);
+  api('createFactura', ME.slug, { numar, an: $('u-an').value, saptamani: [...U.sel], obs: $('u-fobs').value }).then(() => {
+    toast('success', 'Facture créée !');
+    $('u-fnum').value = ''; $('u-fobs').value = ''; $('u-fform').style.display = 'none'; $('u-chev').className = 'bi bi-chevron-down';
+    uLoad();
+  }).catch(errBox);
+}
+function uFactLoad() { api('getFacturi', ME.slug, $('u-an').value).then(uFactRender).catch(errBox); }
+function uFactRender(list) {
+  U.fact = list || [];
+  const el = $('u-flist');
+  if (!U.fact.length) { el.innerHTML = '<p class="text-center text-muted small mt-3">Aucune facture créée pour le moment.</p>'; return; }
+  const ST = { Platit: ['Payée', 'var(--cash-soft)', 'var(--cash)'], Partial: ['Partielle', '#FEF3C7', '#B45309'], Neplatit: ['Non payée', '#FEE2E2', '#B91C1C'] };
+  el.innerHTML = [...U.fact].reverse().map(f => {
+    const st = ST[f.status] || ST.Neplatit;
+    return '<div class="pro-card" style="margin:0 0 12px">' +
+      '<div class="d-flex justify-content-between align-items-start mb-2 gap-2"><div><div class="fw-bold">' + esc(f.numar) + '</div>' +
+        '<div class="small text-muted">Sem. ' + f.saptamani.join(', ') + ' · ' + esc(f.dataCreare) + '</div></div>' +
+        '<div class="d-flex gap-1 align-items-center flex-wrap justify-content-end">' +
+          '<span class="st" style="background:' + st[1] + ';color:' + st[2] + '">' + st[0] + '</span>' +
+          '<button class="btn btn-sm rounded-pill bg-light text-primary" onclick="uFactEdit(\'' + f.id + '\')" aria-label="Modifier"><i class="bi bi-pencil-square"></i></button>' +
+          '<button class="btn btn-sm rounded-pill bg-light text-danger" onclick="uFactDel(\'' + f.id + '\')" aria-label="Supprimer"><i class="bi bi-trash3"></i></button>' +
+        '</div></div>' +
+      '<div class="d-flex justify-content-between align-items-center pt-2" style="border-top:1px dashed #eee">' +
+        '<div style="font-size:20px;font-weight:800;color:var(--cash)">' + eur(f.total) + '</div>' +
+        '<div class="small text-muted">' + fh(f.totalH) + 'h · ' + fh(f.totalKM) + 'km</div></div>' +
+      (f.status !== 'Platit' ? '<div class="d-flex justify-content-between align-items-center pt-2 mt-2" style="border-top:1px dashed #eee"><span class="small text-muted">' +
+        (f.avans > 0 ? 'Reçu ' + eur(f.avans) + ' · reste ' + eur(f.total - f.avans) : 'Rien reçu') + '</span>' +
+        '<button class="btn btn-sm btn-outline-success rounded-pill fw-bold" onclick="uFactPay(\'' + f.id + '\')">Encaisser</button></div>' : '') +
+      (f.obs ? '<div class="small text-muted mt-2" style="border-top:1px dashed #eee;padding-top:8px">' + esc(f.obs) + '</div>' : '') +
+    '</div>';
+  }).join('');
+}
+function uFactPay(id) {
+  const f = U.fact.find(x => x.id === id); if (!f) return;
+  Swal.fire({ title: 'Encaisser · ' + esc(f.numar), html: '<div class="small text-muted mb-2">Total ' + eur(f.total) + '</div><input id="sw-av" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" placeholder="Montant reçu (€)" value="' + (f.avans || '') + '">',
+              showDenyButton: true, showCancelButton: true, confirmButtonText: 'Enregistrer l’acompte', denyButtonText: 'Tout est payé', cancelButtonText: 'Annuler',
+              confirmButtonColor: '#4F46E5', denyButtonColor: '#10B981', preConfirm: () => document.getElementById('sw-av').value })
+    .then(r => {
+      if (r.isConfirmed) api('setAvans', ME.slug, id, r.value, false).then(uLoad).catch(errBox);
+      else if (r.isDenied) api('setAvans', ME.slug, id, 0, true).then(() => { try { confetti({ particleCount: 150, spread: 70, origin: { y: .6 } }); } catch (e) {} uLoad(); }).catch(errBox);
+    });
+}
+function uFactEdit(id) {
+  const f = U.fact.find(x => x.id === id); if (!f) return;
+  Swal.fire({ title: 'Modifier la facture', html: '<label class="small fw-bold d-block text-start" for="sw-fn">Numéro de facture</label><input id="sw-fn" class="swal2-input" style="margin:0 0 12px;width:100%" value="' + esc(f.numar) + '">' +
+              '<label class="small fw-bold d-block text-start" for="sw-fo">Observations</label><textarea id="sw-fo" class="swal2-textarea" style="margin:0;width:100%">' + esc(f.obs) + '</textarea>',
+              showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#4F46E5',
+              preConfirm: () => { const n = document.getElementById('sw-fn').value.trim(); if (!n) { Swal.showValidationMessage('Saisissez le numéro !'); return false; } return { n, o: document.getElementById('sw-fo').value }; } })
+    .then(r => { if (r.isConfirmed) api('editFactura', ME.slug, id, r.value.n, r.value.o).then(() => { toast('success', 'Facture mise à jour !'); uFactLoad(); }).catch(errBox); });
+}
+function uFactDel(id) {
+  const f = U.fact.find(x => x.id === id); if (!f) return;
+  Swal.fire({ title: 'Supprimer la facture ?', text: '"' + f.numar + '" sera supprimée définitivement ! Les semaines redeviendront disponibles.', icon: 'warning', showCancelButton: true,
+              confirmButtonColor: '#EF4444', confirmButtonText: 'Oui, supprimer !', cancelButtonText: 'Non' })
+    .then(r => { if (r.isConfirmed) api('deleteFactura', ME.slug, id).then(() => { toast('success', 'Facture supprimée !'); uLoad(); }).catch(errBox); });
+}
+
+/* ---- șantiere ---- */
+function uSantLoad() {
+  const el = $('u-sant');
+  el.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
+  api('getSantiere', ME.slug, $('u-an').value).then(l => {
+    if (!l.length) { el.innerHTML = '<p class="text-center text-muted mt-5">Aucun chantier enregistré pour cette année.</p>'; return; }
+    const tot = l.reduce((a, x) => a + x.ore, 0), max = Math.max(...l.map(x => x.ore)) || 1;
+    el.innerHTML = '<div class="summary-card" style="margin:0 0 15px"><div style="font-size:11px;font-weight:800;color:var(--primary);text-transform:uppercase">Total heures sur chantiers</div><div style="font-size:24px;font-weight:800">' + fh(tot) + 'h</div></div>' +
+      l.map(s => '<div class="pro-card" style="margin:0 0 12px"><div class="d-flex justify-content-between align-items-start gap-2"><div style="min-width:0;flex:1">' +
+        '<div class="fw-bold"><i class="bi bi-geo-alt-fill text-danger me-1"></i>' + esc(s.santier) + '</div><div class="small text-muted">' + s.zile + ' jour' + (s.zile > 1 ? 's' : '') + '</div></div>' +
+        '<div style="font-size:20px;font-weight:800;color:var(--primary)">' + fh(s.ore) + 'h</div></div>' +
+        '<div style="height:6px;background:var(--primary-soft);border-radius:6px;margin-top:10px;overflow:hidden"><div style="width:' + Math.round(s.ore / max * 100) + '%;height:100%;background:var(--primary)"></div></div></div>').join('');
+  }).catch(e => { el.innerHTML = '<p class="text-center text-danger mt-4">' + esc(e.message) + '</p>'; });
+}
+
+/* ---- insignă „nouveautés” Suivi ---- */
+function svSnap(list) { const o = {}; list.forEach(c => { o['c' + c.id] = c.nume; c.items.forEach(i => o['i' + i.id] = [i.text, i.status, i.qte].join('|')); }); return o; }
+function svSeen() { try { const r = localStorage.getItem('suivi_seen_' + ME.slug); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function svMarkSeen(list) { try { localStorage.setItem('suivi_seen_' + ME.slug, JSON.stringify(svSnap(list))); } catch (e) {} uBadge(0); }
+function svNew(list) { const v = svSeen(); if (!v) return 0; let n = 0; list.forEach(c => { if (v['c' + c.id] === undefined && !c.items.length) n++; c.items.forEach(i => { if (v['i' + i.id] !== [i.text, i.status, i.qte].join('|')) n++; }); }); return n; }
+function uBadge(n) { const b = $('u-badge'); b.innerText = n; b.style.display = n ? 'flex' : 'none'; }
+function uCheckSuivi() {
+  if (!ME || U.tab === 'suivi') return;
+  api('getSuivi', ME.slug).then(l => { if (!svSeen()) svMarkSeen(l); else uBadge(svNew(l)); }).catch(() => {});
+}
+
+/* =====================================================================
+   SUIVI CHANTIERS — modul comun pentru utilizator și admin
+   ===================================================================== */
+const SV_TYPES = {
+  materiel: { label: 'Matériel', icon: 'bi-box-seam', statuts: STATUTS.materiel },
+  probleme: { label: 'Problèmes', icon: 'bi-exclamation-triangle', statuts: STATUTS.probleme },
+  afaire: { label: 'À faire', icon: 'bi-check2-square', statuts: STATUTS.afaire },
+  suppl: { label: 'Travaux supplémentaires', icon: 'bi-plus-circle', statuts: STATUTS.suppl }
+};
+const SV = {
+  ctx: 'u', last: [], open: {}, cache: {},
+  hide: (() => { try { return localStorage.getItem('suivi_hide') === '1'; } catch (e) { return false; } })(),
+  root() { return $(this.ctx === 'u' ? 'u-suivi-root' : 'a-suivi-root'); },
+  viewer() { return this.ctx === 'u' ? ME.slug : '__admin'; },
+  autor() { return this.ctx === 'u' ? ME.nume : 'Admin'; },
+  load(ctx, silent) {
+    this.ctx = ctx;
+    const el = this.root();
+    if (!silent) el.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
+    api('getSuivi', this.viewer()).then(l => this.render(l, silent)).catch(e => { el.innerHTML = '<p class="text-center text-danger mt-4">' + esc(e.message) + '</p>'; });
+  },
+  reload() { this.load(this.ctx, true); if (this.ctx === 'a') aBadge(); },
+  render(list, silent) {
+    this.last = list; this.cache = {};
+    list.forEach(c => c.items.forEach(i => this.cache[i.id] = i));
+    const nou = (this.ctx === 'u' && !silent) ? svNew(list) : 0;
+    let h = '<div class="d-flex justify-content-between align-items-center gap-2 mb-3 flex-wrap">' +
+      '<button class="btn btn-primary fw-bold" style="border-radius:12px;padding:10px 16px" onclick="SV.nouveau()"><i class="bi bi-plus-circle me-2"></i>Nouveau chantier</button>' +
+      '<button class="sv-copy" style="padding:8px 12px;font-size:12px" onclick="SV.toggleHide()"><i class="bi ' + (this.hide ? 'bi-eye' : 'bi-eye-slash') + ' me-1"></i>' + (this.hide ? 'Afficher les terminés' : 'Masquer les terminés') + '</button></div>';
+    if (nou > 0) h += '<div style="background:#FEE2E2;color:#B91C1C;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;margin-bottom:10px"><i class="bi bi-bell-fill me-2"></i>' + nou + ' nouveauté' + (nou > 1 ? 's' : '') + ' depuis votre dernière visite</div>';
+    h += list.length ? list.map(c => this.card(c)).join('') : '<p class="text-center text-muted mt-4">Aucun chantier. Créez le premier !</p>';
+    this.root().innerHTML = h;
+    if (this.ctx === 'u') svMarkSeen(list);
+  },
+  toggleHide() { this.hide = !this.hide; try { localStorage.setItem('suivi_hide', this.hide ? '1' : '0'); } catch (e) {} this.render(this.last, true); },
+  toggle(id) { this.open[id] = !this.open[id]; this.render(this.last, true); },
+  badgeStyle(tip, st) { const s = SV_TYPES[tip].statuts, k = s.indexOf(st); return k <= 0 ? 'background:#FEE2E2;color:#B91C1C' : k === s.length - 1 ? 'background:#D1FAE5;color:#047857' : 'background:#FEF3C7;color:#B45309'; },
+  card(c) {
+    const op = !!this.open[c.id];
+    const cnt = (tip, st) => c.items.filter(i => i.tip === tip && i.status === st).length;
+    const pill = (n, bg, col, ico) => n ? '<span style="background:' + bg + ';color:' + col + ';border-radius:999px;font-size:11px;font-weight:800;padding:2px 8px;white-space:nowrap"><i class="bi ' + ico + ' me-1"></i>' + n + '</span>' : '';
+    let h = '<div class="sv-card"><div class="d-flex align-items-center gap-2 flex-wrap" style="padding:14px 16px;cursor:pointer" onclick="SV.toggle(\'' + c.id + '\')">' +
+      '<i class="bi bi-chevron-' + (op ? 'down' : 'right') + '" style="color:#9CA3AF"></i>' +
+      '<div style="min-width:0;flex:1"><div class="fw-bold" style="word-break:break-word">' + esc(c.nume) + '</div><div style="font-size:12px;color:#6B7280">Créé le ' + esc(c.data) + (c.autor ? ' · par ' + esc(c.autor) : '') + '</div></div>' +
+      pill(cnt('materiel', 'A commander'), '#FEE2E2', '#B91C1C', 'bi-box-seam') + pill(cnt('probleme', 'Ouvert'), '#FEF3C7', '#B45309', 'bi-exclamation-triangle') +
+      pill(cnt('afaire', 'À faire'), '#EEF2FF', '#4F46E5', 'bi-check2-square') + pill(cnt('suppl', 'À facturer'), '#FFEDD5', '#C2410C', 'bi-plus-circle') +
+      '<button class="sv-ico" style="color:#EF4444" onclick="event.stopPropagation();SV.delChantier(\'' + c.id + '\')" aria-label="Supprimer le chantier"><i class="bi bi-trash3"></i></button></div>';
+    if (!op) return h + '</div>';
+    h += '<div style="padding:0 18px 18px"><div class="mt-1">' +
+      (c.bons || []).map((b, k) => docBtn(b, 'sv-copy', 'Bon de livraison' + (c.bons.length > 1 ? ' ' + (k + 1) : '') + ' · ' + esc(b.date), 'margin:0 6px 4px 0')).join('') +
+      '<button class="sv-copy" style="margin:0 6px 4px 0" onclick="SV.addBon(\'' + c.id + '\')"><i class="bi bi-camera-fill me-1"></i>Ajouter un bon</button></div>';
+    Object.keys(SV_TYPES).forEach(tip => {
+      const T = SV_TYPES[tip], fin = T.statuts[T.statuts.length - 1];
+      const all = c.items.filter(i => i.tip === tip), items = this.hide ? all.filter(i => i.status !== fin) : all;
+      const add = "SV.add('" + c.id + "','" + tip + "')";
+      h += '<div class="mt-3"><div class="d-flex justify-content-between align-items-center" style="font-size:12px;font-weight:800;text-transform:uppercase;color:#6B7280">' +
+        '<span><i class="bi ' + T.icon + ' me-1"></i>' + T.label + ' (' + (items.length === all.length ? all.length : items.length + '/' + all.length) + ')</span>' +
+        (tip === 'materiel' ? '<button class="sv-copy" onclick="SV.copier(\'' + c.id + '\')"><i class="bi bi-clipboard me-1"></i>Copier à commander</button>' : '') + '</div>';
+      items.forEach(i => {
+        const done = i.status === fin;
+        h += '<div class="d-flex align-items-center gap-2 py-2" style="border-bottom:1px dashed #eee">' +
+          '<select class="sv-badge" style="' + this.badgeStyle(tip, i.status) + '" onchange="SV.setStatus(\'' + i.id + '\',this.value)" aria-label="Statut">' +
+            T.statuts.map(s => '<option' + (s === i.status ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select>' +
+          '<div style="flex:1;min-width:0;font-size:14px;word-break:break-word;' + (done ? 'opacity:.55' : '') + '"><span style="' + (done ? 'text-decoration:line-through' : '') + '">' + esc(i.text) + '</span>' +
+            (i.qte ? ' <span style="background:#EEF2FF;color:#4F46E5;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;white-space:nowrap">× ' + esc(i.qte) + '</span>' : '') +
+            '<div style="font-size:11px;color:#9CA3AF">' + esc(i.autor) + ' · ' + esc(i.data) + (i.modPar ? ' · <span style="color:#4F46E5;font-weight:700">modifié par ' + esc(i.modPar) + ' · ' + esc(i.modLe) + '</span>' : '') + '</div></div>' +
+          '<button class="sv-ico" onclick="SV.edit(\'' + i.id + '\')" aria-label="Modifier"><i class="bi bi-pencil"></i></button>' +
+          '<button class="sv-ico" style="color:#EF4444" onclick="SV.delItem(\'' + i.id + '\')" aria-label="Supprimer"><i class="bi bi-x-lg"></i></button></div>';
+      });
+      h += '<div class="d-flex gap-2 mt-2"><input id="sv-' + c.id + '-' + tip + '" class="form-control form-control-sm" placeholder="Ajouter…" onkeydown="if(event.key===\'Enter\')' + add + '" aria-label="Ajouter">' +
+        (tip === 'materiel' ? '<input id="svq-' + c.id + '" class="form-control form-control-sm" placeholder="Qté" style="width:80px;flex-shrink:0" onkeydown="if(event.key===\'Enter\')' + add + '" aria-label="Quantité">' : '') +
+        '<button class="btn btn-sm btn-primary" onclick="' + add + '" aria-label="Ajouter"><i class="bi bi-plus-lg"></i></button></div></div>';
+    });
+    return h + '</div></div>';
+  },
+  call(fn, ...args) { api(fn, ...args).then(() => { Swal.close(); this.reload(); }).catch(errBox); },
+  setStatus(id, st) { const i = this.cache[id]; if (!i || i.status === st) return; this.call('modItem', id, null, st, null, this.autor()); },
+  add(chId, tip) {
+    const inp = $('sv-' + chId + '-' + tip), txt = inp.value.trim(); if (!txt) return;
+    const q = $('svq-' + chId), qte = (tip === 'materiel' && q) ? q.value.trim() : '';
+    inp.disabled = true; this.call('addItem', chId, tip, txt, this.autor(), qte);
+  },
+  edit(id) {
+    const i = this.cache[id]; if (!i) return;
+    const mat = i.tip === 'materiel';
+    Swal.fire({ title: 'Modifier', html: '<textarea id="sv-e-t" class="swal2-textarea" style="margin:0 0 10px;width:100%">' + esc(i.text) + '</textarea>' +
+                (mat ? '<input id="sv-e-q" class="swal2-input" style="margin:0;width:100%" placeholder="Quantité" value="' + esc(i.qte) + '">' : ''),
+                showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+                preConfirm: () => { const t = document.getElementById('sv-e-t').value.trim(); if (!t) { Swal.showValidationMessage('Le texte est vide.'); return false; } return { t, q: mat ? document.getElementById('sv-e-q').value.trim() : null }; } })
+      .then(r => { if (r.isConfirmed) this.call('modItem', id, r.value.t, null, r.value.q, this.autor()); });
+  },
+  delItem(id) { Swal.fire({ title: 'Supprimer cette ligne ?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Supprimer', cancelButtonText: 'Non' }).then(r => { if (r.isConfirmed) this.call('delItem', id); }); },
+  delChantier(id) { Swal.fire({ title: 'Supprimer ce chantier ?', text: 'Toutes ses listes seront supprimées définitivement.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Oui, supprimer', cancelButtonText: 'Non' }).then(r => { if (r.isConfirmed) this.call('delChantier', id); }); },
+  copier(chId) {
+    const c = this.last.find(x => x.id === chId); if (!c) return;
+    const l = c.items.filter(i => i.tip === 'materiel' && i.status === 'A commander');
+    if (!l.length) return toast('info', 'Rien à commander');
+    const txt = 'Matériel à commander – ' + c.nume + '\n' + l.map(i => '- ' + i.text + (i.qte ? ' × ' + i.qte : '')).join('\n');
+    const manual = () => Swal.fire({ title: 'Copier manuellement', input: 'textarea', inputValue: txt, confirmButtonColor: '#5B5CEB' });
+    try { navigator.clipboard.writeText(txt).then(() => toast('success', 'Liste copiée !'), manual); } catch (e) { manual(); }
+  },
+  photoPicker(prefix) {
+    return '<label class="btn btn-sm btn-outline-primary mt-1" style="border-radius:10px;font-weight:700"><i class="bi bi-camera-fill me-1"></i>Prendre une photo<input id="' + prefix + '-f1" type="file" accept="image/*" capture="environment" style="display:none"></label> ' +
+      '<label class="btn btn-sm btn-outline-secondary mt-1" style="border-radius:10px;font-weight:700"><i class="bi bi-images me-1"></i>Galerie / Fichier<input id="' + prefix + '-f2" type="file" accept="image/*" multiple style="display:none"></label><div id="' + prefix + '-ph"></div>';
+  },
+  bindPhotos(prefix, photos) {
+    const draw = () => { $(prefix + '-ph').innerHTML = photos.map((p, k) => '<span style="position:relative;display:inline-block;margin:6px 6px 0 0"><img src="' + p.data + '" alt="" style="height:70px;border-radius:8px;border:1px solid #E5E7EB"><button type="button" class="sv-ico" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;color:#EF4444" data-delphoto="' + k + '" aria-label="Retirer"><i class="bi bi-x"></i></button></span>').join(''); };
+    [prefix + '-f1', prefix + '-f2'].forEach(id => $(id).addEventListener('change', async e => { for (const f of Array.from(e.target.files || [])) photos.push(await compressPhoto(f)); e.target.value = ''; draw(); }));
+    Swal.getPopup().addEventListener('click', e => { const x = e.target.closest('[data-delphoto]'); if (x) { photos.splice(+x.dataset.delphoto, 1); draw(); } });
+  },
+  addBon(chId) {
+    const photos = [];
+    Swal.fire({ title: 'Ajouter un bon de livraison', html: this.photoPicker('svb'), showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+                didOpen: () => this.bindPhotos('svb', photos), preConfirm: () => { if (!photos.length) { Swal.showValidationMessage('Ajoutez au moins une photo.'); return false; } return true; } })
+      .then(r => { if (r.isConfirmed) { loading('Enregistrement…'); this.call('addBon', chId, photos); } });
+  },
+  nouveau() {
+    const tips = Object.keys(SV_TYPES), draft = {}, photos = [];
+    tips.forEach(t => draft[t] = []);
+    const draw = () => tips.forEach(t => { $('svd-l-' + t).innerHTML = draft[t].map((it, k) => '<div class="d-flex align-items-center gap-2 py-1" style="font-size:14px;border-bottom:1px dashed #eee;text-align:left"><div style="flex:1;min-width:0;word-break:break-word">' + esc(it.text) + (it.qte ? ' <b style="color:#4F46E5">× ' + esc(it.qte) + '</b>' : '') + '</div><button type="button" class="sv-ico" style="color:#EF4444" data-del="' + t + ':' + k + '" aria-label="Retirer"><i class="bi bi-x-lg"></i></button></div>').join(''); });
+    const add = t => { const i = $('svd-i-' + t), txt = i.value.trim(); if (!txt) return; const q = t === 'materiel' ? $('svd-q') : null; draft[t].push({ text: txt, qte: q ? q.value.trim() : '' }); i.value = ''; if (q) q.value = ''; draw(); i.focus(); };
+    const sect = t => '<div style="text-align:left;margin-top:14px"><div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#6B7280"><i class="bi ' + SV_TYPES[t].icon + ' me-1"></i>' + SV_TYPES[t].label + '</div><div id="svd-l-' + t + '"></div>' +
+      '<div class="d-flex gap-2 mt-1"><input id="svd-i-' + t + '" class="form-control form-control-sm" placeholder="Ajouter…" aria-label="Ajouter">' + (t === 'materiel' ? '<input id="svd-q" class="form-control form-control-sm" placeholder="Qté" style="width:80px;flex-shrink:0" aria-label="Quantité">' : '') +
+      '<button type="button" class="btn btn-sm btn-primary" data-add="' + t + '" aria-label="Ajouter"><i class="bi bi-plus-lg"></i></button></div></div>';
+    Swal.fire({ title: 'Nouveau chantier', width: 560,
+      html: '<input id="svd-nom" class="form-control" placeholder="Nom / adresse du chantier" aria-label="Nom du chantier">' + tips.map(sect).join('') +
+            '<div style="text-align:left;margin-top:16px"><div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#6B7280"><i class="bi bi-camera me-1"></i>Bon de livraison</div>' + this.photoPicker('svd') + '</div>',
+      showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+      didOpen: () => {
+        this.bindPhotos('svd', photos);
+        Swal.getPopup().addEventListener('click', e => {
+          const a = e.target.closest('[data-add]'); if (a) return add(a.dataset.add);
+          const d = e.target.closest('[data-del]'); if (d) { const p = d.dataset.del.split(':'); draft[p[0]].splice(+p[1], 1); draw(); }
+        });
+        tips.forEach(t => { const h = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); add(t); } }; $('svd-i-' + t).addEventListener('keydown', h); if (t === 'materiel') $('svd-q').addEventListener('keydown', h); });
+        $('svd-nom').focus();
+      },
+      preConfirm: () => {
+        const nom = $('svd-nom').value.trim(); if (!nom) { Swal.showValidationMessage('Saisissez un nom.'); return false; }
+        tips.forEach(add);
+        const items = []; tips.forEach(t => draft[t].forEach(it => items.push({ tip: t, text: it.text, qte: it.qte })));
+        return { nom, items };
+      }
+    }).then(r => { if (r.isConfirmed) { loading('Enregistrement…'); this.call('createChantier', r.value.nom, r.value.items, this.autor(), photos); } });
+  }
+};
+
+/* =====================================================================
+   PANOU ADMIN
+   ===================================================================== */
+const AD = { users: [], links: [], jSlug: null, jData: [], jStats: [], chart: null };
+function aLogin() {
+  if (ADMIN_OK) return openAdmin();
+  Swal.fire({ title: 'Administration', text: LIVE ? 'Saisissez le code PIN administrateur.' : 'Saisissez le code PIN administrateur (démo : 1234).', input: 'password', inputAttributes: { inputmode: 'numeric', autocomplete: 'off', 'aria-label': 'Code PIN' },
+              showCancelButton: true, confirmButtonText: 'Entrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+              preConfirm: pin => api_('loginAdmin', pin).catch(e => { Swal.showValidationMessage(e.message); return false; }) })
+    .then(r => { if (r.isConfirmed && r.value) { setSession({ kind: 'admin', token: r.value.token }); ADMIN_OK = true; openAdmin(); } });
+}
+function openAdmin() {
+  if (!ADMIN_OK) return aLogin();
+  showApp('A'); aTab('home'); aUsers(); aLinks(); aBadge();
+  TIMER = setInterval(aBadge, 60000);
+}
+function aTab(view) {
+  document.querySelectorAll('#A .view').forEach(v => v.classList.remove('active'));
+  const t = $('a-view-' + view); if (t) t.classList.add('active');
+  document.querySelectorAll('#A .nav-btn[data-view],#A .mobile-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  $('a-title').innerText = { home: 'Accueil', users: 'Utilisateurs', journal: 'Journal utilisateur', linkuri: 'Liens externes', suivi: 'Suivi chantiers', santiere: 'Chantiers', finante: 'Contrôle financier' }[view] || 'Administration';
+  if (view === 'linkuri') aLinks();
+  if (view === 'users') aChart();
+  if (view === 'suivi') SV.load('a');
+  if (view === 'santiere') aSant();
+  if (view === 'finante') aFin();
+  window.scrollTo(0, 0);
+}
+function aLogout() {
+  Swal.fire({ title: 'Se déconnecter ?', text: 'Il faudra saisir à nouveau le PIN sur cet appareil.', icon: 'question', showCancelButton: true, confirmButtonText: 'Déconnexion', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB' })
+    .then(r => { if (!r.isConfirmed) return; api_('logoutAdmin').catch(() => {}).finally(() => { setSession(null); toLauncher(); }); });
+}
+function aMine() { const a = AD.users.find(u => u.esteAdmin && u.activ); if (!a) return Swal.fire({ icon: 'info', title: 'Aucun compte administrateur', text: 'Ajoutez un utilisateur de type « Mon compte ».' }); openUser(a.slug); }
+function aBadge() {
+  api('suiviCount').then(c => {
+    const n = c.materiel || 0; $('a-m-cmd').innerText = n;
+    document.querySelectorAll('#A [data-badge="suivi"]').forEach(b => { b.innerText = n; b.style.display = n ? 'flex' : 'none'; b.title = n + ' matériel à commander'; });
+  }).catch(() => {});
+}
+function aUsers() { api('listUsers').then(aRenderUsers).catch(errBox); }
+function aRenderUsers(list) {
+  AD.users = list;
+  $('a-m-users').innerText = list.length; $('a-m-active').innerText = list.filter(u => u.activ).length;
+  $('a-ucount').innerText = list.length + ' utilisateurs enregistrés';
+  const card = u => {
+    const init = esc(u.nume.charAt(0).toUpperCase()), adm = u.esteAdmin;
+    const open = adm ? 'aMine()' : "aJournal('" + esc(u.slug) + "')";
+    const badge = adm ? '<span class="status active" style="background:var(--primary-soft);color:var(--primary)">ADMINISTRATEUR</span>' : !u.activ ? '<span class="status inactive">INACTIF</span>' : '<span class="status active">UTILISATEUR</span>';
+    return '<div class="user-card" onclick="' + open + '"><div class="user-card-top"><div class="big-avatar">' + init + '</div><div style="min-width:0;flex:1"><h4>' + esc(u.nume) + ' ' + badge + '</h4><div class="user-link">' + esc(u.link) + '</div></div><i class="bi bi-chevron-right" style="color:#B2B5C4"></i></div>' +
+      '<div class="user-card-bottom"><div class="user-card-meta">' + (adm ? '<i class="bi bi-pencil-square me-1"></i>Mon pointage (modifiable)' : '<i class="bi bi-eye me-1"></i>Journal en lecture seule') + '</div>' +
+      '<div class="card-actions" onclick="event.stopPropagation()">' +
+        '<button class="icon-btn" title="Ouvrir" aria-label="Ouvrir" onclick="' + open + '"><i class="bi bi-' + (adm ? 'pencil-square' : 'eye') + '"></i></button>' +
+        '<button class="icon-btn" title="Tarifs" aria-label="Tarifs" onclick="aTarife(\'' + esc(u.slug) + '\')"><i class="bi bi-currency-euro"></i></button>' +
+        (adm ? '' : '<button class="icon-btn" title="Onglets visibles" aria-label="Onglets visibles" onclick="aTaburi(\'' + esc(u.slug) + '\')"><i class="bi bi-ui-checks"></i></button>') +
+        '<button class="icon-btn" title="Copier le lien" aria-label="Copier le lien" onclick="aCopy(' + u.id + ')"><i class="bi bi-clipboard"></i></button>' +
+        '<button class="icon-btn" title="Nouveau lien (l\'ancien ne marchera plus)" aria-label="Nouveau lien" onclick="aRegen(' + u.id + ')"><i class="bi bi-arrow-repeat"></i></button>' +
+        (!u.activ ? '<button class="icon-btn" title="Réactiver" aria-label="Réactiver" onclick="aReact(' + u.id + ')"><i class="bi bi-person-check"></i></button>' : '') +
+        (u.activ && !adm ? '<button class="icon-btn danger" title="Désactiver" aria-label="Désactiver" onclick="aDeact(' + u.id + ')"><i class="bi bi-slash-circle"></i></button>' : '') +
+        '<button class="icon-btn danger" title="Supprimer définitivement" aria-label="Supprimer" onclick="aDelUser(' + u.id + ')"><i class="bi bi-trash3"></i></button>' +
+      '</div></div></div>';
+  };
+  const colab = u => '<div class="user-card" style="cursor:default"><div class="user-card-top"><div class="big-avatar">' + esc(u.nume.charAt(0).toUpperCase()) + '</div><div style="min-width:0;flex:1"><h4>' + esc(u.nume) + ' ' +
+      (u.activ ? '<span class="status active" style="background:#FFF4D9;color:#B45309">COLLABORATEUR</span>' : '<span class="status inactive">INACTIF</span>') + '</h4><div class="user-link">' + esc(u.link) + '</div></div></div>' +
+    '<div class="user-card-bottom"><div class="user-card-meta"><i class="bi bi-clipboard-check me-1"></i>Accès : Suivi chantiers uniquement</div><div class="card-actions">' +
+      '<button class="icon-btn" title="Copier le lien" aria-label="Copier le lien" onclick="aCopy(' + u.id + ')"><i class="bi bi-clipboard"></i></button>' +
+      '<button class="icon-btn" title="Nouveau lien" aria-label="Nouveau lien" onclick="aRegen(' + u.id + ')"><i class="bi bi-arrow-repeat"></i></button>' +
+      (!u.activ ? '<button class="icon-btn" title="Réactiver" aria-label="Réactiver" onclick="aReact(' + u.id + ')"><i class="bi bi-person-check"></i></button>' : '') +
+      (u.activ ? '<button class="icon-btn danger" title="Désactiver" aria-label="Désactiver" onclick="aDeact(' + u.id + ')"><i class="bi bi-slash-circle"></i></button>' : '') +
+      '<button class="icon-btn danger" title="Supprimer définitivement" aria-label="Supprimer" onclick="aDelUser(' + u.id + ')"><i class="bi bi-trash3"></i></button></div></div></div>';
+  const empty = t => '<div class="empty" style="grid-column:1/-1"><i class="bi bi-people"></i><strong>' + t + '</strong></div>';
+  const ad = list.filter(u => u.esteAdmin), us = list.filter(u => !u.esteAdmin && u.rol !== 'colab'), co = list.filter(u => u.rol === 'colab');
+  const hA = ad.length ? ad.map(card).join('') : empty('Aucun administrateur.');
+  const hU = us.length ? us.map(card).join('') : empty('Aucun utilisateur créé pour le moment.');
+  const hC = co.length ? co.map(colab).join('') : empty('Aucun collaborateur créé pour le moment.');
+  $('a-h-admins').innerHTML = $('a-u-admins').innerHTML = hA;
+  $('a-h-users').innerHTML = $('a-u-users').innerHTML = hU;
+  $('a-h-colabs').innerHTML = $('a-u-colabs').innerHTML = hC;
+}
+function copyText(txt, okMsg) {
+  const manual = () => Swal.fire({ title: 'Copier manuellement', input: 'textarea', inputValue: txt, confirmButtonColor: '#5B5CEB' });
+  try { navigator.clipboard.writeText(txt).then(() => toast('success', okMsg || 'Copié !', 1800), manual); } catch (e) { manual(); }
+}
+function aCopy(id) { const u = AD.users.find(x => x.id === id); if (u) copyText(u.link, 'Lien copié !'); }
+function showLink(u, title) {
+  Swal.fire({ icon: 'success', title: title, confirmButtonText: 'Copier le lien', showCancelButton: true, cancelButtonText: 'Fermer', confirmButtonColor: '#5B5CEB',
+              html: '<div class="small text-muted mb-2">Envoyez ce lien à <b>' + esc(u.nume) + '</b>. En l\'ouvrant, il arrive directement sur sa page et peut installer l\'application.</div>' +
+                    '<input class="form-control form-control-sm" readonly value="' + esc(u.link) + '" onclick="this.select()">' })
+    .then(r => { if (r.isConfirmed) copyText(u.link, 'Lien copié !'); });
+}
+function aRegen(id) {
+  const u = AD.users.find(x => x.id === id); if (!u) return;
+  Swal.fire({ title: 'Nouveau lien pour ' + esc(u.nume) + ' ?', text: "L'ancien lien ne marchera plus (utile si un téléphone est perdu). Il faudra envoyer le nouveau lien.", icon: 'warning',
+              showCancelButton: true, confirmButtonText: 'Générer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB' })
+    .then(r => { if (r.isConfirmed) api('regenLink', id).then(nu => { aUsers(); showLink(nu, 'Nouveau lien créé'); }).catch(errBox); });
+}
+function aReact(id) { api('reactivateUser', id).then(() => { toast('success', 'Réactivé !'); aUsers(); }).catch(errBox); }
+function aAddUser() {
+  Swal.fire({ title: 'Ajouter un utilisateur', html: '<input id="sw-un" class="swal2-input" placeholder="ex. Ionut Pop" aria-label="Nom">' +
+      '<select id="sw-ur" class="swal2-select" style="display:flex;margin:14px auto 0" aria-label="Rôle"><option value="user">Utilisateur (pointage)</option><option value="colab">Collaborateur (Suivi uniquement)</option><option value="admin">Mon compte (administrateur)</option></select>',
+    showCancelButton: true, confirmButtonText: 'Créer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+    preConfirm: () => { const n = $('sw-un').value.trim(); if (!n) { Swal.showValidationMessage('Saisissez un nom.'); return false; } return { n, r: $('sw-ur').value }; } })
+  .then(res => {
+    if (!res.isConfirmed) return;
+    api('createUser', res.value.n, res.value.r).then(u => { aUsers(); showLink(u, 'Utilisateur créé !'); }).catch(errBox);
+  });
+}
+function aDeact(id) {
+  const u = AD.users.find(x => x.id === id); if (!u) return;
+  Swal.fire({ title: 'Désactiver cet utilisateur ?', text: '"' + u.nume + '" ne pourra plus se connecter, mais ses données resteront enregistrées.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Oui, désactiver', cancelButtonText: 'Annuler' })
+    .then(r => { if (r.isConfirmed) api('deactivateUser', id).then(() => { toast('success', 'Désactivé !'); aUsers(); }).catch(errBox); });
+}
+function aDelUser(id) {
+  const u = AD.users.find(x => x.id === id); if (!u) return;
+  Swal.fire({ title: 'Supprimer définitivement cet utilisateur ?', html: 'Toutes les données de <b>' + esc(u.nume) + '</b> (journal, factures, carburant) seront supprimées <b>définitivement</b>.<br><br>Saisissez exactement le nom pour confirmer :',
+              icon: 'warning', input: 'text', inputPlaceholder: u.nume, showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Supprimer définitivement', cancelButtonText: 'Annuler',
+              preConfirm: v => { if (v !== u.nume) { Swal.showValidationMessage('Le nom ne correspond pas.'); return false; } return true; } })
+    .then(r => { if (r.isConfirmed) api('deleteUser', id).then(() => { toast('success', 'Utilisateur supprimé !'); aUsers(); }).catch(errBox); });
+}
+function aTarife(slug) {
+  const u = AD.users.find(x => x.slug === slug);
+  api('getTarife', slug).then(t => Swal.fire({ title: 'Tarifs · ' + esc(u ? u.nume : slug),
+    html: '<div style="text-align:left;font-size:13px;font-weight:700;margin:8px 0 4px">€ / heure</div><input id="sw-tH" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" value="' + esc(t.tH) + '">' +
+          '<div style="text-align:left;font-size:13px;font-weight:700;margin:14px 0 4px">€ / km</div><input id="sw-tK" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" value="' + esc(t.tK) + '">' +
+          '<div class="small text-muted mt-3 text-start">Le nouveau tarif s\'applique aux prochaines journées. Les journées déjà enregistrées gardent leur tarif.</div>',
+    showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+    preConfirm: () => { const h = parseFloat($('sw-tH').value), k = parseFloat($('sw-tK').value); if (isNaN(h) || isNaN(k) || h < 0 || k < 0) { Swal.showValidationMessage('Saisissez des valeurs valides.'); return false; } return { h, k }; } })
+  ).then(r => { if (r && r.isConfirmed) api('setTarife', slug, r.value.h, r.value.k).then(() => toast('success', 'Tarifs enregistrés !')).catch(errBox); }).catch(errBox);
+}
+function aTaburi(slug) {
+  const u = AD.users.find(x => x.slug === slug);
+  api('getTaburi', slug).then(t => {
+    const chk = (id, l, v) => '<label style="display:flex;align-items:center;gap:10px;padding:10px 4px;font-size:15px;cursor:pointer"><input type="checkbox" id="' + id + '" ' + (v !== false ? 'checked' : '') + ' style="width:20px;height:20px"> ' + l + '</label>';
+    return Swal.fire({ title: 'Onglets visibles · ' + esc(u ? u.nume : slug), html: '<div style="text-align:left"><div style="font-size:13px;color:#7B8096;margin-bottom:6px">Le Journal est toujours visible.</div>' +
+      chk('sw-t1', 'Statistiques', t.stats) + chk('sw-t2', 'Factures', t.facturi) + chk('sw-t3', 'Chantiers', t.santiere) + chk('sw-t4', 'Suivi', t.suivi) + '</div>',
+      showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+      preConfirm: () => ({ stats: $('sw-t1').checked, facturi: $('sw-t2').checked, santiere: $('sw-t3').checked, suivi: $('sw-t4').checked }) });
+  }).then(r => { if (r && r.isConfirmed) api('setTaburi', slug, r.value).then(() => toast('success', 'Onglets enregistrés !')).catch(errBox); }).catch(errBox);
+}
+function aChart() {
+  api('getStatsToti', $('a-chart-an').value).then(data => {
+    if (typeof Chart === 'undefined') return;
+    const useri = data.filter(d => !d.esteAdmin);
+    let i = 0;
+    const ds = data.map(d => {
+      const col = d.esteAdmin ? '#EF4444' : 'hsl(' + Math.round(190 + (i * 50 / Math.max(useri.length, 1))) + ',80%,' + (35 + ((i++) % 3) * 14) + '%)';
+      return { label: d.nume + (d.esteAdmin ? ' (admin)' : ''), data: d.luni, borderColor: col, backgroundColor: col, borderWidth: d.esteAdmin ? 3 : 2, tension: .3, pointRadius: 3 };
+    });
+    if (AD.chart) AD.chart.destroy();
+    AD.chart = new Chart($('a-chart'), { type: 'line', data: { labels: ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov', 'Déc'], datasets: ds },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { title: { display: true, text: 'Heures par mois' }, legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Heures' } } } } });
+  }).catch(errBox);
+}
+
+/* ---- jurnal utilizator (doar citire) ---- */
+function aJournal(slug) {
+  const u = AD.users.find(x => x.slug === slug); if (!u) return;
+  AD.jSlug = slug; $('a-j-nume').innerText = u.nume; $('a-j-av').innerText = u.nume.charAt(0).toUpperCase();
+  aTab('journal'); aJournalLoad();
+}
+function aJournalLoad() {
+  if (!AD.jSlug) return;
+  loading('Chargement du journal…');
+  api('getAppData', AD.jSlug, $('a-j-an').value).then(d => {
+    AD.jData = d.istoric; AD.jStats = d.stats;
+    const ws = [...new Set(AD.jData.map(r => isoWeek(r.data).sapt))].sort((a, b) => a - b);
+    $('a-j-week').innerHTML = '<option value="all">Tous</option>' + ws.map(s => '<option value="' + s + '">Sem. ' + s + '</option>').join('');
+    const now = isoWeek(today()).sapt;
+    $('a-j-week').value = ws.includes(now) && String(isoWeek(today()).an) === $('a-j-an').value ? String(now) : 'all';
+    aJournalFilter(); Swal.close();
+  }).catch(e => { Swal.close(); errBox(e); });
+}
+function aJournalFilter() {
+  const w = $('a-j-week').value, all = w === 'all';
+  const j = all ? AD.jData : AD.jData.filter(r => String(isoWeek(r.data).sapt) === w);
+  const st = all ? AD.jStats : AD.jStats.filter(s => String(s.sapt) === w);
+  $('a-j-rec').innerText = j.length;
+  let inc = 0, de = 0;
+  $('a-j-stats').innerHTML = st.length ? st.map(s => {
+    if (s.platit) inc += s.total; else de += s.total;
+    return '<div class="journal-card"><div class="journal-row"><div><div class="journal-date" style="text-transform:uppercase;font-weight:800">Semaine ' + s.sapt + (s.facturat ? ' · ' + esc(s.factura) : '') + '</div>' +
+      '<div style="font-size:20px;font-weight:800;color:' + (s.platit ? 'var(--success)' : 'var(--danger)') + ';margin-top:3px">' + eur(s.total) + '</div></div>' +
+      '<span class="status ' + (s.platit ? 'active' : 'inactive') + '" style="height:fit-content">' + (s.platit ? '✓ PAYÉ' : 'NON PAYÉ') + '</span></div>' +
+      '<div class="journal-stats" style="margin-top:12px"><div class="j-stat"><strong>' + fh(s.h) + 'h</strong><span>HEURES</span></div><div class="j-stat"><strong>' + fh(s.km) + 'km</strong><span>DIST.</span></div><div class="j-stat"><strong>' + fh(s.prk) + '€</strong><span>PARK.</span></div></div></div>';
+  }).join('') : '<div class="empty"><i class="bi bi-bar-chart"></i><strong>Aucune statistique</strong><span>Aucune statistique pour la sélection.</span></div>';
+  $('a-j-inc').innerText = eur(inc); $('a-j-deinc').innerText = eur(de);
+  let last = null;
+  $('a-j-list').innerHTML = j.length ? j.map(r => {
+    const w2 = isoWeek(r.data).sapt; let pre = '';
+    if (all && w2 !== last) { pre = '<div class="week-title">Semaine ' + w2 + '</div>'; last = w2; }
+    return pre + '<div class="journal-card"><div class="journal-row"><div><div class="journal-site">' + jour(r.data) + '</div><div class="journal-date"><i class="bi bi-calendar3 me-1"></i>' + esc(r.data) + '<span class="mx-2">•</span><i class="bi bi-clock me-1"></i>' + esc(r.in) + ' - ' + esc(r.out) + '</div></div>' +
+      '<span class="read-only"><i class="bi bi-lock-fill"></i> Lecture seule</span></div>' +
+      '<div class="site-address"><i class="bi bi-geo-alt-fill me-2" style="color:var(--danger)"></i>' + (esc(r.strada) || 'Chantier non spécifié') + '</div>' +
+      '<div class="journal-stats"><div class="j-stat"><strong style="color:var(--primary)">' + fh(r.ore) + 'h</strong><span>HEURES</span></div><div class="j-stat"><strong style="color:var(--danger)">' + fh(r.km) + 'km</strong><span>DIST.</span></div><div class="j-stat"><strong style="color:var(--success)">' + fh(r.parcare) + '€</strong><span>PARK.</span></div></div></div>';
+  }).join('') : '<div class="empty"><i class="bi bi-journal-x"></i><strong>Aucun enregistrement trouvé</strong><span>Aucune donnée pour le filtre sélectionné.</span></div>';
+}
+
+/* ---- linkuri externe ---- */
+function aLinks() { api('listLinks').then(aRenderLinks).catch(errBox); }
+function aRenderLinks(list) {
+  AD.links = list;
+  $('a-lcount').innerText = list.length + ' liens ajoutés'; $('a-m-links').innerText = list.length;
+  const h = list.length ? list.map(l => '<div class="user-card" style="cursor:default"><div class="user-card-top"><div class="big-avatar">' + esc(l.nume.charAt(0).toUpperCase()) + '</div><div style="min-width:0;flex:1"><h4>' + esc(l.nume) + ' <span class="status active">EXTERNE</span></h4><div class="user-link">' + esc(l.url) + '</div></div></div>' +
+    '<div class="user-card-bottom"><div class="user-card-meta"><i class="bi bi-globe2 me-1"></i>Projet externe</div><div class="card-actions">' +
+      '<a class="icon-btn" title="Ouvrir" aria-label="Ouvrir" href="' + esc(l.url) + '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>' +
+      '<button class="icon-btn" title="Modifier" aria-label="Modifier" onclick="aLinkEdit(' + l.id + ')"><i class="bi bi-pencil-square"></i></button>' +
+      '<button class="icon-btn danger" title="Supprimer" aria-label="Supprimer" onclick="aLinkDel(' + l.id + ')"><i class="bi bi-trash3"></i></button></div></div></div>').join('')
+    : '<div class="empty" style="grid-column:1/-1"><i class="bi bi-link-45deg"></i><strong>Aucun lien externe ajouté</strong><span>Ajoutez le premier lien avec le bouton ci-dessus.</span></div>';
+  $('a-links').innerHTML = h; $('a-h-links').innerHTML = h;
+}
+function aLinkForm(title, l, fn) {
+  Swal.fire({ title, html: '<input id="sw-ln" class="swal2-input" placeholder="Nom (ex. : Entreprise X - Pointage)" value="' + esc(l ? l.nume : '') + '" aria-label="Nom"><input id="sw-lu" class="swal2-input" placeholder="https://..." value="' + esc(l ? l.url : '') + '" aria-label="Lien">',
+              showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+              preConfirm: () => { const n = $('sw-ln').value.trim(), u = $('sw-lu').value.trim(); if (!n || !u) { Swal.showValidationMessage('Veuillez renseigner le nom et le lien.'); return false; } return { n, u }; } })
+    .then(r => { if (r.isConfirmed) fn(r.value).then(() => { aLinks(); toast('success', 'Lien enregistré !', 1800); }).catch(errBox); });
+}
+function aLinkAdd() { aLinkForm('Ajouter un lien externe', null, v => api('addLink', v.n, v.u)); }
+function aLinkEdit(id) { const l = AD.links.find(x => x.id === id); if (l) aLinkForm('Modifier le lien', l, v => api('editLink', id, v.n, v.u)); }
+function aLinkDel(id) {
+  const l = AD.links.find(x => x.id === id); if (!l) return;
+  Swal.fire({ title: 'Supprimer ce lien ?', text: '"' + l.nume + '" sera définitivement supprimé de la liste.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Oui, supprimer', cancelButtonText: 'Annuler' })
+    .then(r => { if (r.isConfirmed) api('delLink', id).then(() => { aLinks(); toast('success', 'Supprimé !', 1800); }).catch(errBox); });
+}
+
+/* ---- ore pe șantier (contul admin) ---- */
+function aSant() {
+  const el = $('a-sant'), a = AD.users.find(u => u.esteAdmin && u.activ);
+  if (!a) { el.innerHTML = '<div class="empty"><i class="bi bi-building"></i><strong>Aucun compte administrateur</strong></div>'; return; }
+  el.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
+  api('getSantiere', a.slug, $('a-s-an').value).then(l => {
+    el.innerHTML = l.length ? '<div class="sant-grid">' + l.map(s => '<div class="sant-card"><div class="sant-ico"><i class="bi bi-building"></i></div><div style="flex:1;min-width:0"><div class="sant-name">' + esc(s.santier) + '</div><div class="sant-year">Année ' + esc(s.an) + ' · ' + s.zile + ' jour' + (s.zile > 1 ? 's' : '') + '</div></div><div class="sant-pill"><i class="bi bi-stopwatch-fill"></i> ' + s.ore.toFixed(2) + ' h</div></div>').join('') + '</div>'
+      : '<div class="empty"><i class="bi bi-building"></i><strong>Aucun chantier enregistré pour cette année</strong></div>';
+  }).catch(e => { el.innerHTML = '<div class="empty"><strong>' + esc(e.message) + '</strong></div>'; });
+}
+
+/* ---- control financiar ---- */
+const FIN = { data: [], open: {}, photos: {}, draft: {} };
+function aFin(silent) {
+  if (!silent) $('a-fin').innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
+  api('getFinante').then(aFinRender).catch(errBox);
+}
+function finCall(fn, ...args) { api(fn, ...args).then(() => { Swal.close(); aFin(true); }).catch(errBox); }
+function finToggle(id) { FIN.open[id] = !FIN.open[id]; aFinRender(FIN.data); }
+function aFinRender(list) {
+  FIN.data = list || [];
+  let tF = 0, tM = 0, tX = 0;
+  FIN.data.forEach(c => { tF += c.facture; tM += c.mo; tX += c.matTotal; });
+  const tP = tF - tM - tX;
+  let h = '<div class="summary-grid"><div class="summary"><div class="summary-label">Total facturé</div><div class="summary-value">' + fmtE(tF) + '</div></div>' +
+    '<div class="summary"><div class="summary-label">Main-d\'œuvre</div><div class="summary-value">' + fmtE(tM) + '</div></div>' +
+    '<div class="summary"><div class="summary-label">Matériaux</div><div class="summary-value">' + fmtE(tX) + '</div></div>' +
+    '<div class="summary ' + (tP >= 0 ? 'green' : 'red') + '"><div class="summary-label">Profit total</div><div class="summary-value">' + fmtE(tP) + '</div></div></div>' +
+    '<div class="section-head" style="margin-top:4px"><div><h3>Rentabilité par chantier</h3><span>Profit = Facturé − (Main-d\'œuvre + Matériaux)</span></div>' +
+    '<button class="btn btn-sm" style="background:var(--primary);color:#fff;border-radius:10px;font-size:13px;font-weight:800" onclick="finForm()"><i class="bi bi-plus-lg me-1"></i>Chantier</button></div>';
+  if (!FIN.data.length) { $('a-fin').innerHTML = h + '<div class="empty"><i class="bi bi-cash-coin"></i><strong>Aucun chantier</strong><span>Ajoutez le premier avec le bouton ci-dessus.</span></div>'; return; }
+  FIN.data.forEach(c => {
+    const op = !!FIN.open[c.id], pos = c.profit >= 0, cout = c.mo + c.matTotal;
+    const marge = c.facture > 0 ? (c.profit / c.facture * 100).toFixed(1) + ' %' : '—';
+    let bud;
+    if (c.budget > 0) {
+      const pct = cout / c.budget * 100, col = pct > 100 ? 'var(--danger)' : pct >= 80 ? 'var(--warning)' : 'var(--success)', rest = c.budget - cout;
+      bud = '<div class="fin-budget"><div class="d-flex justify-content-between flex-wrap gap-1"><span>Budget estimé : <b>' + fmtE(c.budget) + '</b></span><span>Coûts : <b>' + fmtE(cout) + '</b> (' + pct.toFixed(0) + ' %) · ' + (rest >= 0 ? 'Reste ' : 'Dépassement ') + '<b style="color:' + col + '">' + fmtE(Math.abs(rest)) + '</b></span></div>' +
+        '<div class="fin-bar"><div style="width:' + Math.min(pct, 100) + '%;background:' + col + '"></div></div></div>';
+    } else bud = '<div class="fin-budget" style="color:var(--muted)">Aucun budget estimé défini (modifiez le chantier pour en ajouter un).</div>';
+    let sv = '';
+    if (c.suiviId && !c.suivi) sv = '<div class="fin-budget" style="color:var(--danger)">Chantier Suivi lié introuvable (supprimé ?).</div>';
+    else if (c.suivi) { const n = c.suivi.suppl.filter(i => i.status !== 'Facturé').length; if (n) sv = '<div class="fin-budget"><span style="background:#FFEDD5;color:#C2410C;border-radius:999px;font-size:12px;font-weight:800;padding:3px 10px"><i class="bi bi-plus-circle me-1"></i>' + n + ' travaux supplémentaires à facturer</span></div>'; }
+    h += '<div class="fin-card"><div class="fin-head" onclick="finToggle(\'' + c.id + '\')"><i class="bi bi-chevron-' + (op ? 'down' : 'right') + '" style="color:#9CA3AF"></i><div class="fin-name">' + esc(c.nom) + '</div>' +
+      '<span class="fin-profit ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '') + fmtE(c.profit) + ' · ' + marge + '</span>' +
+      '<div class="card-actions" onclick="event.stopPropagation()"><button class="icon-btn" title="Modifier" aria-label="Modifier" onclick="finForm(\'' + c.id + '\')"><i class="bi bi-pencil-square"></i></button><button class="icon-btn danger" title="Supprimer" aria-label="Supprimer" onclick="finDel(\'' + c.id + '\')"><i class="bi bi-trash3"></i></button></div></div>' +
+      '<div class="fin-grid"><div class="fin-box"><span>Valeur facturée</span><strong>' + fmtE(c.facture) + '</strong></div><div class="fin-box"><span>Main-d\'œuvre</span><strong>' + fmtE(c.mo) + '</strong></div>' +
+      '<div class="fin-box"><span>Matériaux (' + c.mats.length + ')</span><strong>' + fmtE(c.matTotal) + '</strong></div><div class="fin-box"><span>Profit</span><strong style="color:' + (pos ? 'var(--success)' : 'var(--danger)') + '">' + fmtE(c.profit) + '</strong></div></div>' + bud + sv;
+    if (op) {
+      if (c.suivi) {
+        const s = c.suivi, line = i => '<div class="fin-mat-row"><div style="flex:1;min-width:0;word-break:break-word">' + esc(i.text) + (i.qte ? ' <b style="color:#4F46E5">× ' + esc(i.qte) + '</b>' : '') + '<div style="font-size:11px;color:#9CA3AF">' + esc(i.autor) + ' · ' + esc(i.data) + '</div></div><span class="fin-pdf">' + esc(i.status) + '</span></div>';
+        const none = '<div style="font-size:13px;color:var(--muted);padding:4px 0">Aucune ligne.</div>';
+        h += '<div class="fin-mats"><div style="font-size:13px;font-weight:800"><i class="bi bi-link-45deg me-1"></i>Suivi : ' + esc(s.nume) + '</div>' +
+          (s.bons.length ? '<div style="margin-top:6px">' + s.bons.map((b, k) => docBtn(b, 'fin-pdf', 'Bon ' + (k + 1) + ' · ' + esc(b.date), 'margin-right:6px')).join('') + '</div>' : '') +
+          '<div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#6B7280;margin:10px 0 6px">Matériel (' + s.materiel.length + ')</div>' + (s.materiel.length ? s.materiel.map(line).join('') : none) +
+          '<div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#6B7280;margin:10px 0 6px">Travaux supplémentaires (' + s.suppl.length + ')</div>' + (s.suppl.length ? s.suppl.map(line).join('') : none) + '</div>';
+      }
+      h += '<div class="fin-mats"><div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#6B7280;margin-bottom:6px"><i class="bi bi-receipt me-1"></i>Factures matériaux</div>' +
+        (c.mats.length ? c.mats.map(m => '<div class="fin-mat-row"><div style="flex:1;min-width:0;word-break:break-word">' + esc(m.desc) + '<div style="font-size:11px;color:#9CA3AF">' + esc(m.data) + '</div></div>' +
+          (m.url ? docBtn(/^https?:/.test(m.url) ? { url: m.url } : { pid: String(m.url).replace('photo:', '') }, 'fin-pdf', 'PDF', '') : '') +
+          '<button class="icon-btn" style="width:32px;height:32px" title="' + (m.url ? 'Remplacer la photo' : 'Ajouter une photo') + '" aria-label="Photo" onclick="finAttach(\'' + m.id + '\')"><i class="bi bi-camera-fill"></i></button>' +
+          '<strong>' + fmtE(m.montant) + '</strong><button class="icon-btn danger" style="width:32px;height:32px" aria-label="Supprimer" onclick="finDelMat(\'' + m.id + '\')"><i class="bi bi-x-lg"></i></button></div>').join('')
+          : '<div style="font-size:13px;color:var(--muted);padding:6px 0">Aucune facture de matériaux.</div>');
+      const dr = FIN.draft[c.id] || [];
+      if (dr.length) h += '<div style="margin-top:12px;padding:10px;border:1px dashed var(--primary);border-radius:12px;background:var(--primary-soft)"><div style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--primary);margin-bottom:6px">En attente d\'enregistrement (' + dr.length + ')</div>' +
+        dr.map((m, k) => '<div class="fin-mat-row"><div style="flex:1;min-width:0">' + esc(m.desc) + (m.photos.length ? ' <span class="fin-pdf"><i class="bi bi-camera-fill"></i>' + m.photos.length + '</span>' : '') + '</div><strong>' + fmtE(m.montant) + '</strong><button class="icon-btn danger" style="width:32px;height:32px" aria-label="Retirer" onclick="finDraftDel(\'' + c.id + '\',' + k + ')"><i class="bi bi-x-lg"></i></button></div>').join('') +
+        '<button class="btn btn-sm btn-success mt-2 w-100 fw-bold" onclick="finSaveDraft(\'' + c.id + '\')"><i class="bi bi-check2-circle me-1"></i>Enregistrer (' + dr.length + ')</button></div>';
+      h += '<div class="d-flex gap-2 mt-3 align-items-center flex-wrap"><input id="fm-d-' + c.id + '" class="form-control form-control-sm" style="flex:1;min-width:160px" placeholder="Description (ex. grossiste – carrelage)" aria-label="Description">' +
+        '<input id="fm-s-' + c.id + '" type="number" step="0.01" class="form-control form-control-sm" placeholder="Montant €" style="width:130px" aria-label="Montant">' +
+        '<label class="btn btn-sm btn-outline-primary mb-0" style="border-radius:8px" title="Joindre une photo de la facture"><i class="bi bi-camera-fill"></i> <span id="fm-n-' + c.id + '">' + ((FIN.photos[c.id] || []).length || '') + '</span><input type="file" accept="image/*" multiple style="display:none" onchange="finPick(\'' + c.id + '\',this)"></label>' +
+        '<button class="btn btn-sm btn-primary" onclick="finAddMat(\'' + c.id + '\')" aria-label="Ajouter"><i class="bi bi-plus-lg"></i></button></div></div>';
+    }
+    h += '</div>';
+  });
+  $('a-fin').innerHTML = h;
+}
+async function finPick(id, inp) {
+  const files = Array.from(inp.files || []); inp.value = ''; if (!files.length) return;
+  FIN.photos[id] = FIN.photos[id] || [];
+  for (const f of files) FIN.photos[id].push(await compressPhoto(f, 1400, .6));
+  const n = $('fm-n-' + id); if (n) n.innerText = FIN.photos[id].length;
+}
+function finAttach(matId) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+  inp.onchange = async () => { const files = Array.from(inp.files || []); if (!files.length) return; loading('Enregistrement…'); const p = []; for (const f of files) p.push(await compressPhoto(f, 1400, .6)); finCall('attachMat', matId, p); };
+  inp.click();
+}
+function finForm(id) {
+  const c = id ? FIN.data.find(x => x.id === id) : {};
+  api('suiviList').then(list => Swal.fire({ title: id ? 'Modifier le chantier' : 'Nouveau chantier',
+    html: (() => {
+      const lbl = (t, f) => '<div style="text-align:left;font-size:13px;font-weight:700;margin:' + (f ? '8px' : '14px') + ' 0 4px">' + t + '</div>';
+      const num = (i, v) => '<input id="' + i + '" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" value="' + (v ? v : '') + '">';
+      return lbl('Chantier Suivi lié (optionnel)', 1) + '<select id="fin-sv" class="swal2-select" style="margin:0;width:100%;display:flex"><option value="">— Aucun —</option>' + list.map(s => '<option value="' + esc(s.id) + '"' + (s.id === c.suiviId ? ' selected' : '') + '>' + esc(s.nume) + '</option>').join('') + '</select>' +
+        lbl('Nom du chantier') + '<input id="fin-nom" class="swal2-input" style="margin:0;width:100%" value="' + esc(c.nom || '') + '">' +
+        lbl('Budget estimé (€)') + num('fin-bud', c.budget) + lbl('Valeur facturée (€)') + num('fin-fact', c.facture) + lbl('Coût main-d\'œuvre (€)') + num('fin-mo', c.mo);
+    })(),
+    showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: '#5B5CEB',
+    didOpen: () => { const s = $('fin-sv'), n = $('fin-nom'); s.addEventListener('change', () => { if (s.value && !n.value.trim()) n.value = s.options[s.selectedIndex].text; }); },
+    preConfirm: () => { const nom = $('fin-nom').value.trim(); if (!nom) { Swal.showValidationMessage('Saisissez un nom.'); return false; }
+      return { id: id || null, nom, suiviId: $('fin-sv').value, budget: $('fin-bud').value, facture: $('fin-fact').value, mo: $('fin-mo').value }; } })
+  ).then(r => { if (r && r.isConfirmed) finCall('saveFin', r.value); }).catch(errBox);
+}
+function finDel(id) { Swal.fire({ title: 'Supprimer ce chantier ?', text: 'Toutes ses factures de matériaux (et leurs PDF) seront supprimées.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Oui, supprimer', cancelButtonText: 'Non' }).then(r => { if (r.isConfirmed) finCall('delFin', id); }); }
+function finDelMat(id) { Swal.fire({ title: 'Supprimer cette facture ?', text: 'Le PDF associé sera aussi supprimé.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#EF4444', confirmButtonText: 'Supprimer', cancelButtonText: 'Non' }).then(r => { if (r.isConfirmed) finCall('delMat', id); }); }
+function finAddMat(id) {
+  const d = $('fm-d-' + id).value.trim(), s = parseFloat($('fm-s-' + id).value);
+  if (!d || !(s > 0)) return toast('info', 'Description et montant requis');
+  (FIN.draft[id] = FIN.draft[id] || []).push({ desc: d, montant: s, photos: FIN.photos[id] || [] });
+  delete FIN.photos[id]; aFinRender(FIN.data); const n = $('fm-d-' + id); if (n) n.focus();
+}
+function finDraftDel(id, k) { (FIN.draft[id] || []).splice(k, 1); aFinRender(FIN.data); }
+function finSaveDraft(id) {
+  const d = $('fm-d-' + id), s = $('fm-s-' + id);
+  if (d && s && d.value.trim() && parseFloat(s.value) > 0) { (FIN.draft[id] = FIN.draft[id] || []).push({ desc: d.value.trim(), montant: parseFloat(s.value), photos: FIN.photos[id] || [] }); delete FIN.photos[id]; }
+  const items = FIN.draft[id] || []; if (!items.length) return;
+  loading('Enregistrement…');
+  api('addMats', id, items).then(() => { delete FIN.draft[id]; Swal.close(); aFin(true); }).catch(errBox);
+}
+
+/* =====================================================================
+   PORNIRE
+   ===================================================================== */
+/* ---- instalare (PWA) ---- */
+let INSTALL_EVT = null;
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; });
+function installHide() { $('u-install').classList.remove('on'); try { localStorage.setItem('vertech_install_hide', '1'); } catch (e) {} }
+function installOffer() {
+  let hidden = false; try { hidden = localStorage.getItem('vertech_install_hide') === '1'; } catch (e) {}
+  $('u-install').classList.toggle('on', LIVE && !isStandalone() && !hidden);
+}
+function installApp() {
+  if (INSTALL_EVT) { INSTALL_EVT.prompt(); INSTALL_EVT.userChoice.finally(() => { INSTALL_EVT = null; }); return; }
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const steps = ios
+    ? '<li>Ouvrez cette page dans <b>Safari</b>.</li><li>Appuyez sur <b>Partager</b> <i class="bi bi-box-arrow-up"></i>.</li><li>Choisissez <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.</li>'
+    : /android/i.test(ua)
+      ? '<li>Ouvrez le menu <b>⋮</b> de Chrome.</li><li>Choisissez <b>Installer l\'application</b> (ou <b>Ajouter à l\'écran d\'accueil</b>).</li><li>Confirmez.</li>'
+      : '<li>Dans Chrome ou Edge, cliquez sur l\'icône <b>Installer</b> à droite de la barre d\'adresse.</li><li>Ou menu <b>⋮</b> → <b>Installer VerTech Pontaj</b>.</li>';
+  Swal.fire({ title: 'Installer VerTech Pontaj', icon: 'info', confirmButtonText: 'Compris', confirmButtonColor: '#5B5CEB',
+              html: '<ol style="text-align:left;font-size:15px;line-height:1.7;padding-left:22px">' + steps + '</ol><div class="small text-muted">L\'application s\'ouvrira ensuite directement sur votre page.</div>' });
+}
+if (LIVE && 'serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+
+/* ---- pornire ---- */
+(function boot() {
+  if (!LIVE) { loadDB(); renderLauncher(); return; }
+  document.body.classList.add('live');
+  $('l-demo').style.display = 'none'; $('l-live').style.display = '';
+  $('l-sub').innerText = 'Pointage professionnel';
+  const q = new URLSearchParams(location.search);
+  const tok = q.get('u');
+  if (tok) {
+    if (SESSION.kind === 'user' && SESSION.token === tok) return openUser(SESSION.slug);
+    return loginWithLink(tok);
+  }
+  if (SESSION.kind === 'admin' && SESSION.token) { ADMIN_OK = true; return openAdmin(); }
+  if (SESSION.kind === 'user' && SESSION.token) return openUser(SESSION.slug);
+  if (q.has('admin')) { showWelcome(); return aLogin(); }
+  showWelcome();
+})();
+</script>
+</body>
+</html>

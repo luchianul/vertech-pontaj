@@ -1,0 +1,749 @@
+/* =====================================================================
+   VerTech Pontaj — SERVER (Google Apps Script)
+   ---------------------------------------------------------------------
+   Unde se pune: în Google Sheet-ul NOU → Extensii → Apps Script →
+   șterge tot ce e în Code.gs și lipește acest fișier.
+
+   Ce face:
+   - păstrează toate datele în foile acestui Google Sheet
+   - răspunde la cererile aplicației (web, Android, PC, iPhone) prin doPost
+   - fiecare utilizator are un link personal cu cod secret (?u=...)
+   - panoul admin este protejat cu PIN
+   - meniul „VerTech” din Sheet: configurare, PIN, import date vechi
+   ===================================================================== */
+
+const CONFIG = {
+  // Adresa aplicației publicate pe GitHub Pages (linkurile utilizatorilor pornesc de aici)
+  APP_URL: 'https://luchianul.github.io/vertech-pontaj/',
+  // Sheet-ul vechi „Jesus 2027”, folosit doar pentru importul datelor
+  OLD_SPREADSHEET_ID: '16HHxst25_yeb68r8a-L941sByUeyreW91ZzWfMYPuI4',
+  // Tarife implicite pentru utilizatorii noi
+  TARIF_H: 30,
+  TARIF_KM: 0.45,
+  // Cât timp rămâne conectat adminul pe un dispozitiv (zile)
+  ADMIN_SESSION_DAYS: 30
+};
+
+/* =====================================================================
+   STRUCTURA FOILOR
+   [câmp în aplicație, titlu coloană în Sheet]; „text” = coloane păstrate ca text
+   ===================================================================== */
+const SCHEMA = {
+  users:  { sheet: 'Utilizatori', text: ['slug', 'nume', 'data', 'rol', 'token', 'taburi'],
+            cols: [['id', 'ID'], ['slug', 'Slug'], ['nume', 'NumeAfisat'], ['data', 'DataCreare'], ['activ', 'Activ'], ['rol', 'Rol'], ['token', 'CodLink'], ['tH', 'TarifH'], ['tK', 'TarifKm'], ['taburi', 'Taburi']] },
+  jurnal: { sheet: 'Jurnal', text: ['id', 'slug', 'data', 'in', 'out', 'strada'],
+            cols: [['id', 'ID'], ['slug', 'Utilizator'], ['data', 'Data'], ['in', 'In'], ['out', 'Out'], ['strada', 'Strada'], ['ore', 'Ore'], ['km', 'KM'], ['parcare', 'Parcare'], ['cash', 'Cash'], ['tH', 'TarifH'], ['tK', 'TarifKm']] },
+  plati:  { sheet: 'Plati', text: ['slug', 'data'],
+            cols: [['slug', 'Utilizator'], ['an', 'An'], ['sapt', 'Saptamana'], ['data', 'DataPlata']] },
+  facturi:{ sheet: 'Facturi', text: ['id', 'slug', 'numar', 'saptamani', 'dataCreare', 'obs', 'status'],
+            cols: [['id', 'ID'], ['slug', 'Utilizator'], ['numar', 'Numar'], ['saptamani', 'Saptamani'], ['totalH', 'TotalH'], ['totalKM', 'TotalKM'], ['totalParcare', 'TotalParcare'], ['total', 'Total'], ['an', 'An'], ['dataCreare', 'DataCreare'], ['obs', 'Observatii'], ['avans', 'Avans'], ['status', 'Status']] },
+  links:  { sheet: 'LinkuriExterne', text: ['nume', 'url', 'data'],
+            cols: [['id', 'ID'], ['nume', 'Nume'], ['url', 'URL'], ['data', 'DataCreare']] },
+  ch:     { sheet: 'ChantiersListe', text: ['id', 'slug', 'nume', 'data', 'bons', 'autor'],
+            cols: [['id', 'ID'], ['slug', 'Slug'], ['nume', 'Nom'], ['data', 'DataCreare'], ['bons', 'Bons'], ['modif', 'Modif'], ['autor', 'Autor']] },
+  items:  { sheet: 'ChantiersItems', text: ['id', 'chId', 'slug', 'tip', 'text', 'status', 'data', 'autor', 'qte', 'modPar', 'modLe'],
+            cols: [['id', 'ID'], ['chId', 'ChantierID'], ['slug', 'Slug'], ['tip', 'Tip'], ['text', 'Text'], ['status', 'Status'], ['data', 'Data'], ['autor', 'Autor'], ['qte', 'Qte'], ['modPar', 'ModifPar'], ['modLe', 'ModifLe']] },
+  fin:    { sheet: 'FinanteChantiers', text: ['id', 'nom', 'data', 'suiviId'],
+            cols: [['id', 'ID'], ['nom', 'Nom'], ['facture', 'Facture'], ['mo', 'MainOeuvre'], ['data', 'DataCreare'], ['budget', 'Budget'], ['suiviId', 'SuiviID']] },
+  finMat: { sheet: 'FinanteMateriaux', text: ['id', 'chId', 'desc', 'data', 'url'],
+            cols: [['id', 'ID'], ['chId', 'ChantierID'], ['desc', 'Description'], ['montant', 'Montant'], ['data', 'Date'], ['url', 'PDF']] }
+};
+
+const STATUTS = { materiel: ['A commander', 'Commandé', 'Livré'], probleme: ['Ouvert', 'Résolu'], afaire: ['À faire', 'Fait'], suppl: ['À facturer', 'Facturé'] };
+const TABS_DEF = { stats: true, facturi: true, santiere: true, suivi: true };
+
+/* =====================================================================
+   ACCES LA FOI (citire / scriere)
+   ===================================================================== */
+function sh_(key) {
+  const s = SCHEMA[key];
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(s.sheet);
+  if (!sh) {
+    sh = ss.insertSheet(s.sheet);
+    sh.getRange(1, 1, 1, s.cols.length).setValues([s.cols.map(c => c[1])]).setFontWeight('bold').setBackground('#EEF0FF');
+    sh.setFrozenRows(1);
+    s.cols.forEach((c, i) => { if (s.text.indexOf(c[0]) !== -1) sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat('@'); });
+  }
+  return sh;
+}
+function tz_() { return Session.getScriptTimeZone(); }
+function cellText_(v) {
+  if (v instanceof Date) return v.getFullYear() < 1901 ? Utilities.formatDate(v, tz_(), 'HH:mm') : Utilities.formatDate(v, tz_(), 'yyyy-MM-dd');
+  return v === null || v === undefined ? '' : String(v);
+}
+function all_(key) {
+  const s = SCHEMA[key], sh = sh_(key), n = sh.getLastRow();
+  if (n < 2) return [];
+  const vals = sh.getRange(2, 1, n - 1, s.cols.length).getValues();
+  const out = [];
+  vals.forEach((r, i) => {
+    if (r.every(v => v === '' || v === null)) return;
+    const o = { _row: i + 2 };
+    s.cols.forEach((c, j) => {
+      const v = r[j];
+      o[c[0]] = s.text.indexOf(c[0]) !== -1 ? cellText_(v) : (v instanceof Date ? cellText_(v) : v);
+    });
+    out.push(o);
+  });
+  return out;
+}
+function fmts_(key, n) { const s = SCHEMA[key]; const row = s.cols.map(c => s.text.indexOf(c[0]) !== -1 ? '@' : 'General'); const a = []; for (let i = 0; i < n; i++) a.push(row); return a; }
+function rowOf_(key, o) { return SCHEMA[key].cols.map(c => { const v = o[c[0]]; return v === undefined || v === null ? '' : v; }); }
+function append_(key, objs) {
+  objs = [].concat(objs);
+  if (!objs.length) return;
+  const sh = sh_(key), start = sh.getLastRow() + 1, w = SCHEMA[key].cols.length;
+  const rng = sh.getRange(start, 1, objs.length, w);
+  rng.setNumberFormats(fmts_(key, objs.length));
+  rng.setValues(objs.map(o => rowOf_(key, o)));
+}
+function update_(key, o) {
+  const rng = sh_(key).getRange(o._row, 1, 1, SCHEMA[key].cols.length);
+  rng.setNumberFormats(fmts_(key, 1));
+  rng.setValues([rowOf_(key, o)]);
+}
+function remove_(key, pred) {
+  const sh = sh_(key);
+  const rows = all_(key).filter(pred).map(o => o._row).sort((a, b) => b - a);
+  rows.forEach(r => sh.deleteRow(r));
+  return rows.length;
+}
+
+/* =====================================================================
+   UTILITARE
+   ===================================================================== */
+const r2_ = n => Math.round((+n || 0) * 100) / 100;
+const num_ = (v, d) => (v === '' || v === null || v === undefined || isNaN(+v)) ? d : +v;
+function today_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd'); }
+function now_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd HH:mm'); }
+function uid_() { return Utilities.getUuid().replace(/-/g, '').substring(0, 8); }
+function safeTxt_(t) { t = String(t === null || t === undefined ? '' : t).trim(); return /^[=+@-]/.test(t) ? ' ' + t : t; }
+function isoWeek_(ds) {
+  const p = String(ds).split('-').map(Number);
+  const t = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const ys = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return { an: t.getUTCFullYear(), sapt: Math.ceil(((t - ys) / 864e5 + 1) / 7) };
+}
+function calcOre_(a, b) {
+  if (!a || !b) return 0;
+  const x = String(a).split(':').map(Number), y = String(b).split(':').map(Number);
+  let d = y[0] * 60 + y[1] - (x[0] * 60 + x[1]);
+  if (d < 0) d += 1440;
+  return r2_(d / 60);
+}
+function slugify_(s) {
+  return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function parseStrada_(str, totalH) {
+  str = String(str || '').trim();
+  if (!str) return [];
+  const out = [];
+  str.split(' + ').forEach(p => {
+    p = p.trim(); if (!p) return;
+    const m = p.match(/^(.*?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*h\s*\)$/i);
+    if (m) out.push({ nume: m[1].trim(), ore: parseFloat(m[2].replace(',', '.')) });
+    else out.push({ nume: p, ore: null });
+  });
+  if (out.length === 1 && out[0].ore === null) out[0].ore = totalH;
+  return out;
+}
+function newToken_(slug) { return slug + '-' + Utilities.getUuid().replace(/-/g, '').substring(0, 10); }
+function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
+function json_(s, d) { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } }
+
+/* =====================================================================
+   UTILIZATORI, SESIUNI, PERMISIUNI
+   ===================================================================== */
+function users_() { return all_('users'); }
+function userBySlug_(slug) {
+  const u = users_().find(x => x.slug === slug && x.activ === true);
+  if (!u) throw new Error('Utilisateur inconnu ou désactivé.');
+  return u;
+}
+function adminUser_() { return users_().find(u => u.rol === 'admin' && u.activ === true) || null; }
+function userOut_(u, adm) {
+  adm = adm === undefined ? adminUser_() : adm;
+  return {
+    id: u.id, slug: u.slug, nume: u.nume, data: u.data, activ: u.activ === true, rol: u.rol || 'user',
+    esteAdmin: u.rol === 'admin', link: CONFIG.APP_URL + '?u=' + encodeURIComponent(u.token),
+    suiviSlug: adm ? adm.slug : u.slug
+  };
+}
+function tabOk_(slug, tab) {
+  const u = users_().find(x => x.slug === slug && x.activ === true);
+  if (!u) return false;
+  if (u.rol === 'admin') return true;
+  if (u.rol === 'colab') return tab === 'suivi';
+  return json_(u.taburi, TABS_DEF)[tab] !== false;
+}
+function who_(token) {
+  token = String(token || '');
+  if (token.indexOf('A.') === 0) {
+    const exp = +PropertiesService.getScriptProperties().getProperty('adm_' + token.substring(2));
+    if (exp && exp > Date.now()) return { admin: true };
+    throw new Error('SESSION_EXPIRED');
+  }
+  if (!token) throw new Error('LINK_INVALID');
+  const u = users_().find(x => x.token === token && x.activ === true);
+  if (!u) throw new Error('LINK_INVALID');
+  return { admin: false, slug: u.slug, rol: u.rol };
+}
+
+const PUBLIC_FN = ['loginAdmin', 'loginLink'];
+const ADMIN_FN = ['listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
+                  'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
+const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'getFacturi', 'createFactura',
+                 'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
+const SUIVI_FN = ['getSuivi', 'suiviCount', 'createChantier', 'addBon', 'delChantier', 'addItem', 'modItem', 'delItem'];
+
+function dispatch_(fn, args, token) {
+  if (!Object.prototype.hasOwnProperty.call(API, fn)) throw new Error('Fonction inconnue : ' + fn);
+  if (PUBLIC_FN.indexOf(fn) !== -1) return API[fn].apply(null, args);
+  const who = who_(token);
+  if (ADMIN_FN.indexOf(fn) !== -1) {
+    if (!who.admin) throw new Error("Accès réservé à l'administrateur.");
+    if (fn === 'logoutAdmin') args = [token];
+  } else if (SELF_FN.indexOf(fn) !== -1) {
+    if (!who.admin && args[0] !== who.slug) throw new Error('Accès interdit.');
+  } else if (SUIVI_FN.indexOf(fn) !== -1) {
+    if (!who.admin && !tabOk_(who.slug, 'suivi')) throw new Error('Accès interdit.');
+    if (fn === 'getSuivi') args = [who.admin ? '__admin' : who.slug];
+  } else {
+    throw new Error('Accès interdit.');
+  }
+  return API[fn].apply(null, args);
+}
+
+/* =====================================================================
+   PUNCTE DE INTRARE WEB
+   ===================================================================== */
+function doGet() {
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'VerTech Pontaj API', time: now_() }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const lock = LockService.getScriptLock();
+    lock.waitLock(25000);
+    try { out = { data: dispatch_(String(req.fn || ''), req.args || [], req.token) }; }
+    finally { lock.releaseLock(); }
+  } catch (err) {
+    out = { error: (err && err.message) || String(err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* =====================================================================
+   STATISTICI PE SĂPTĂMÂNĂ — calculate din jurnal (valori reale)
+   ===================================================================== */
+function weekStats_(slug, an, jurnal, plati, facturi) {
+  jurnal = jurnal || all_('jurnal'); plati = plati || all_('plati'); facturi = facturi || all_('facturi');
+  const map = {};
+  jurnal.forEach(r => {
+    if (r.slug !== slug) return;
+    const w = isoWeek_(r.data); if (w.an != an) return;
+    const m = map[w.sapt] = map[w.sapt] || { an: w.an, sapt: w.sapt, h: 0, km: 0, sumH: 0, sumK: 0, prk: 0, zile: 0, zileCash: 0 };
+    const ore = +r.ore || 0, km = +r.km || 0;
+    m.h += ore; m.km += km; m.prk += +r.parcare || 0;
+    m.sumH += ore * (+r.tH || 0); m.sumK += km * (+r.tK || 0);
+    m.zile++; if (r.cash === true) m.zileCash++;
+  });
+  const fact = facturi.filter(f => f.slug === slug && f.an == an).map(factOut_);
+  const paid = {};
+  plati.forEach(p => { if (p.slug === slug) paid[p.an + '-' + p.sapt] = true; });
+  return Object.keys(map).map(k => {
+    const m = map[k];
+    const f = fact.find(x => x.saptamani.indexOf(m.sapt) !== -1);
+    return {
+      an: m.an, sapt: m.sapt, h: r2_(m.h), km: r2_(m.km), sumH: r2_(m.sumH), sumK: r2_(m.sumK), prk: r2_(m.prk),
+      total: r2_(m.sumH + m.sumK + m.prk), zile: m.zile, cash: m.zile > 0 && m.zileCash === m.zile,
+      facturat: !!f, factura: f ? f.numar : '', platit: !!paid[m.an + '-' + m.sapt] || !!(f && f.status === 'Platit')
+    };
+  }).sort((a, b) => b.sapt - a.sapt);
+}
+function dayOut_(r) {
+  return { id: r.id, data: r.data, in: r.in, out: r.out, strada: r.strada, ore: +r.ore || 0, km: +r.km || 0, parcare: +r.parcare || 0, cash: r.cash === true, tH: +r.tH || 0, tK: +r.tK || 0 };
+}
+function factOut_(f) {
+  return { id: f.id, numar: f.numar, saptamani: String(f.saptamani).split(',').map(s => +s.trim()).filter(Boolean), totalH: +f.totalH || 0, totalKM: +f.totalKM || 0,
+           totalParcare: +f.totalParcare || 0, total: +f.total || 0, an: +f.an, dataCreare: f.dataCreare, obs: f.obs, avans: +f.avans || 0, status: f.status || 'Neplatit' };
+}
+function markPaid_(slug, an, weeks) {
+  const plati = all_('plati');
+  const add = weeks.filter(w => !plati.some(p => p.slug === slug && p.an == an && p.sapt == w)).map(w => ({ slug: slug, an: +an, sapt: +w, data: today_() }));
+  append_('plati', add);
+}
+
+/* =====================================================================
+   PDF ÎN DRIVE (bonuri de livrare și facturi de materiale)
+   ===================================================================== */
+function folder_(name) {
+  const it = DriveApp.getFoldersByName(name);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(name);
+}
+function pdfFromPhotos_(title, fileName, folderName, photos) {
+  const doc = DocumentApp.create('tmp_' + uid_());
+  const body = doc.getBody();
+  body.setMarginTop(30).setMarginBottom(30).setMarginLeft(30).setMarginRight(30);
+  body.appendParagraph(title).setFontSize(9);
+  photos.forEach((p, i) => {
+    const b64 = String(p.data).split(',')[1];
+    const img = body.appendImage(Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', 'img' + i + '.jpg'));
+    const w = Number(p.w) || 800, h = Number(p.h) || 1000, s = Math.min(530 / w, 670 / h);
+    img.setWidth(Math.round(w * s)).setHeight(Math.round(h * s));
+    if (i < photos.length - 1) body.appendPageBreak();
+  });
+  doc.saveAndClose();
+  const safe = String(fileName).replace(/[\\\/:*?"<>|]/g, ' ').substring(0, 80);
+  const file = folder_(folderName).createFile(doc.getAs('application/pdf').setName(safe + '.pdf'));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  DriveApp.getFileById(doc.getId()).setTrashed(true);
+  return file.getUrl();
+}
+function trashUrl_(url) {
+  const m = String(url || '').match(/[-\w]{25,}/);
+  if (!m) return;
+  try { DriveApp.getFileById(m[0]).setTrashed(true); } catch (e) {}
+}
+
+/* =====================================================================
+   API — aceleași nume de funcții ca în aplicație
+   ===================================================================== */
+const API = {
+  /* ---- conectare ---- */
+  loginAdmin: function (pin) {
+    const cache = CacheService.getScriptCache();
+    const fails = +(cache.get('pin_fails') || 0);
+    if (fails >= 5) throw new Error('Trop de tentatives. Réessayez dans 10 minutes.');
+    const p = PropertiesService.getScriptProperties();
+    const h = p.getProperty('ADMIN_PIN_HASH');
+    if (!h) throw new Error("Le PIN administrateur n'est pas encore défini (menu VerTech dans le Sheet).");
+    if (hash_(p.getProperty('PIN_SALT') + String(pin)) !== h) {
+      cache.put('pin_fails', String(fails + 1), 600);
+      throw new Error('Code PIN incorrect.');
+    }
+    cache.remove('pin_fails');
+    const t = Utilities.getUuid().replace(/-/g, '');
+    p.setProperty('adm_' + t, String(Date.now() + CONFIG.ADMIN_SESSION_DAYS * 864e5));
+    return { token: 'A.' + t };
+  },
+  logoutAdmin: function (token) { PropertiesService.getScriptProperties().deleteProperty('adm_' + String(token).substring(2)); return true; },
+  loginLink: function (token) {
+    const u = users_().find(x => x.token === String(token) && x.activ === true);
+    if (!u) throw new Error('LINK_INVALID');
+    return userOut_(u);
+  },
+
+  /* ---- utilizatori ---- */
+  getUser: function (slug) { return userOut_(userBySlug_(slug)); },
+  listUsers: function () { const adm = adminUser_(); return users_().map(u => userOut_(u, adm)); },
+  createUser: function (nume, rol) {
+    nume = String(nume || '').trim();
+    if (!nume) throw new Error("Le nom de l'utilisateur est vide.");
+    rol = ['admin', 'user', 'colab'].indexOf(rol) !== -1 ? rol : 'user';
+    let slug = slugify_(nume);
+    if (!slug) throw new Error('Nom invalide.');
+    if (slug === 'admin') slug = 'admin-pontaj';
+    const users = users_();
+    if (users.some(u => u.slug === slug)) throw new Error('Il existe déjà un utilisateur : ' + slug);
+    if (rol === 'admin' && users.some(u => u.rol === 'admin' && u.activ === true)) throw new Error('Il existe déjà un compte administrateur.');
+    const u = { id: users.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, slug: slug, nume: safeTxt_(nume), data: today_(), activ: true, rol: rol,
+                token: newToken_(slug), tH: CONFIG.TARIF_H, tK: CONFIG.TARIF_KM, taburi: '' };
+    append_('users', u);
+    return userOut_(u);
+  },
+  regenLink: function (id) {
+    const u = users_().find(x => x.id == id); if (!u) throw new Error('Utilisateur introuvable.');
+    u.token = newToken_(u.slug); update_('users', u); return userOut_(u);
+  },
+  deactivateUser: function (id) { const u = users_().find(x => x.id == id); if (u) { u.activ = false; update_('users', u); } return true; },
+  reactivateUser: function (id) { const u = users_().find(x => x.id == id); if (u) { u.activ = true; update_('users', u); } return true; },
+  deleteUser: function (id) {
+    const u = users_().find(x => x.id == id); if (!u) throw new Error('Utilisateur introuvable.');
+    ['jurnal', 'plati', 'facturi'].forEach(k => remove_(k, r => r.slug === u.slug));
+    const chIds = all_('ch').filter(c => c.slug === u.slug).map(c => c.id);
+    remove_('items', i => chIds.indexOf(i.chId) !== -1);
+    remove_('ch', c => c.slug === u.slug);
+    remove_('users', x => x.id == id);
+    return { slug: u.slug };
+  },
+  getTarife: function (slug) { const u = userBySlug_(slug); return { tH: num_(u.tH, CONFIG.TARIF_H), tK: num_(u.tK, CONFIG.TARIF_KM) }; },
+  setTarife: function (slug, tH, tK) { const u = userBySlug_(slug); u.tH = +tH || 0; u.tK = +tK || 0; update_('users', u); return true; },
+  getTaburi: function (slug) { return json_(userBySlug_(slug).taburi, TABS_DEF); },
+  setTaburi: function (slug, t) {
+    const u = userBySlug_(slug);
+    u.taburi = JSON.stringify({ stats: !!t.stats, facturi: !!t.facturi, santiere: !!t.santiere, suivi: !!t.suivi });
+    update_('users', u); return true;
+  },
+
+  /* ---- jurnal ---- */
+  getAppData: function (slug, an) {
+    userBySlug_(slug);
+    const jurnal = all_('jurnal');
+    const ist = jurnal.filter(r => r.slug === slug && isoWeek_(r.data).an == an).map(dayOut_).sort((a, b) => b.data.localeCompare(a.data));
+    return { istoric: ist, stats: weekStats_(slug, an, jurnal) };
+  },
+  saveDay: function (slug, o) {
+    const u = userBySlug_(slug);
+    if (!o || !o.data || !/^\d{4}-\d{2}-\d{2}$/.test(o.data)) throw new Error('Choisissez une date !');
+    const jurnal = all_('jurnal');
+    if (jurnal.some(r => r.slug === slug && r.data === o.data && r.id !== o.id)) throw new Error('ALERTE : il existe déjà un pointage le ' + o.data);
+    let tH = num_(u.tH, CONFIG.TARIF_H), tK = num_(u.tK, CONFIG.TARIF_KM);
+    if (u.rol === 'admin' && o.tH !== undefined && o.tH !== '') { tH = +o.tH || 0; tK = +o.tK || 0; u.tH = tH; u.tK = tK; update_('users', u); }
+    const old = o.id ? jurnal.find(r => r.id === o.id && r.slug === slug) : null;
+    if (old && u.rol !== 'admin') { tH = +old.tH || tH; tK = +old.tK || tK; } // la modificare păstrăm tariful zilei
+    const row = { id: old ? old.id : uid_(), slug: slug, data: o.data, in: String(o.in || ''), out: String(o.out || ''), strada: safeTxt_(o.strada),
+                  ore: calcOre_(o.in, o.out), km: +o.km || 0, parcare: +o.parcare || 0, cash: !!o.cash, tH: tH, tK: tK };
+    if (old) { row._row = old._row; update_('jurnal', row); } else append_('jurnal', row);
+    return true;
+  },
+  deleteDay: function (slug, id) { remove_('jurnal', r => r.slug === slug && r.id === id); return true; },
+  markWeekPaid: function (slug, an, sapt) {
+    markPaid_(slug, an, [+sapt]);
+    const plati = all_('plati');
+    all_('facturi').forEach(f => {
+      if (f.slug !== slug || f.an != an || f.status === 'Platit') return;
+      const fo = factOut_(f);
+      if (fo.saptamani.every(w => plati.some(p => p.slug === slug && p.an == an && p.sapt == w))) { f.avans = fo.total; f.status = 'Platit'; update_('facturi', f); }
+    });
+    return true;
+  },
+
+  /* ---- facturi ---- */
+  getFacturi: function (slug, an) {
+    if (!tabOk_(slug, 'facturi')) throw new Error('Accès interdit.');
+    return all_('facturi').filter(f => f.slug === slug && f.an == an).map(factOut_);
+  },
+  createFactura: function (slug, o) {
+    const numar = String(o.numar || '').trim();
+    if (!numar) throw new Error('Saisissez le numéro de facture !');
+    const want = (o.saptamani || []).map(Number);
+    const sel = weekStats_(slug, o.an).filter(s => want.indexOf(s.sapt) !== -1);
+    if (!sel.length) throw new Error('Sélectionnez au moins une semaine !');
+    if (sel.some(s => s.facturat)) throw new Error('Une des semaines est déjà facturée.');
+    const sum = k => r2_(sel.reduce((a, s) => a + s[k], 0));
+    const f = { id: uid_(), slug: slug, numar: safeTxt_(numar), saptamani: sel.map(s => s.sapt).sort((a, b) => a - b).join(', '),
+                totalH: sum('h'), totalKM: sum('km'), totalParcare: sum('prk'), total: sum('total'), an: +o.an, dataCreare: today_(),
+                obs: safeTxt_(o.obs || ''), avans: 0, status: 'Neplatit' };
+    append_('facturi', f);
+    return factOut_(f);
+  },
+  editFactura: function (slug, id, numar, obs) {
+    const f = all_('facturi').find(x => x.slug === slug && x.id === id); if (!f) throw new Error('Facture introuvable.');
+    if (!String(numar || '').trim()) throw new Error('Saisissez le numéro !');
+    f.numar = safeTxt_(numar); f.obs = safeTxt_(obs || ''); update_('facturi', f); return true;
+  },
+  deleteFactura: function (slug, id) { remove_('facturi', f => f.slug === slug && f.id === id); return true; },
+  setAvans: function (slug, id, avans, platit) {
+    const f = all_('facturi').find(x => x.slug === slug && x.id === id); if (!f) throw new Error('Facture introuvable.');
+    const total = +f.total || 0;
+    const a = platit ? total : Math.min(Math.max(+avans || 0, 0), total);
+    f.avans = r2_(a);
+    f.status = a <= 0 ? 'Neplatit' : (a >= total ? 'Platit' : 'Partial');
+    update_('facturi', f);
+    if (f.status === 'Platit') markPaid_(slug, f.an, factOut_(f).saptamani);
+    return { avans: f.avans, status: f.status, rest: r2_(total - f.avans) };
+  },
+
+  /* ---- șantiere și statistici ---- */
+  getSantiere: function (slug, an) {
+    if (!tabOk_(slug, 'santiere')) throw new Error('Accès interdit.');
+    const acc = {};
+    all_('jurnal').forEach(r => {
+      if (r.slug !== slug) return;
+      const a = String(r.data).substring(0, 4); if (an && a != an) return;
+      parseStrada_(r.strada, +r.ore || 0).forEach(x => {
+        const k = a + '|' + x.nume.toLowerCase().replace(/\s+/g, ' ');
+        if (!acc[k]) acc[k] = { santier: x.nume, an: a, ore: 0, zile: 0 };
+        acc[k].ore += x.ore || 0; acc[k].zile++;
+      });
+    });
+    return Object.keys(acc).map(k => { acc[k].ore = r2_(acc[k].ore); return acc[k]; }).sort((a, b) => b.ore - a.ore);
+  },
+  getStatsToti: function (an) {
+    const jurnal = all_('jurnal');
+    return users_().filter(u => u.activ === true && u.rol !== 'colab').map(u => {
+      const luni = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      jurnal.forEach(r => { if (r.slug === u.slug && String(r.data).substring(0, 4) == an) luni[+String(r.data).substring(5, 7) - 1] += +r.ore || 0; });
+      return { nume: u.nume, esteAdmin: u.rol === 'admin', luni: luni.map(h => Math.round(h * 10) / 10) };
+    });
+  },
+
+  /* ---- linkuri externe ---- */
+  listLinks: function () { return all_('links').map(l => ({ id: l.id, nume: l.nume, url: l.url, data: l.data })); },
+  addLink: function (nume, url) {
+    nume = String(nume || '').trim(); url = String(url || '').trim();
+    if (!nume || !url) throw new Error('Veuillez renseigner le nom et le lien.');
+    const l = all_('links');
+    append_('links', { id: l.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, nume: safeTxt_(nume), url: url, data: today_() });
+    return true;
+  },
+  editLink: function (id, nume, url) {
+    const l = all_('links').find(x => x.id == id); if (!l) throw new Error('Lien introuvable.');
+    if (!String(nume || '').trim() || !String(url || '').trim()) throw new Error('Veuillez renseigner le nom et le lien.');
+    l.nume = safeTxt_(nume); l.url = String(url).trim(); update_('links', l); return true;
+  },
+  delLink: function (id) { remove_('links', x => x.id == id); return true; },
+
+  /* ---- suivi chantiers ---- */
+  getSuivi: function (viewer) {
+    const adm = adminUser_(); if (!adm) return [];
+    const items = all_('items');
+    return all_('ch').filter(c => c.slug === adm.slug).map((c, i) => ({
+      id: c.id, slug: c.slug, nume: c.nume, data: c.data, bons: json_(c.bons, []), modif: +c.modif || 0, autor: c.autor, _i: i,
+      items: items.filter(x => x.chId === c.id).map(x => ({ id: x.id, chId: x.chId, slug: x.slug, tip: x.tip, text: x.text, status: x.status, data: x.data, autor: x.autor, qte: x.qte, modPar: x.modPar, modLe: x.modLe }))
+    })).sort((a, b) => (b.modif - a.modif) || (b._i - a._i));
+  },
+  suiviCount: function () { return { materiel: all_('items').filter(i => i.tip === 'materiel' && i.status === 'A commander').length }; },
+  createChantier: function (nume, items, autor, photos) {
+    nume = String(nume || '').trim(); if (!nume) throw new Error('Le nom du chantier est vide.');
+    const adm = adminUser_(); if (!adm) throw new Error('Aucun compte administrateur.');
+    const id = uid_(), azi = today_();
+    const bons = (photos && photos.length) ? [{ url: pdfFromPhotos_('Bon de livraison – ' + nume + ' – ' + azi, 'Bon - ' + nume + ' - ' + azi, 'Pontaj - Bons de livraison', photos), date: azi, n: photos.length }] : [];
+    append_('ch', { id: id, slug: adm.slug, nume: safeTxt_(nume), data: azi, bons: JSON.stringify(bons), modif: Date.now(), autor: safeTxt_(autor) });
+    append_('items', (items || []).filter(it => STATUTS[it.tip] && String(it.text || '').trim()).map(it => ({
+      id: uid_(), chId: id, slug: adm.slug, tip: it.tip, text: safeTxt_(it.text), status: STATUTS[it.tip][0], data: azi, autor: safeTxt_(autor), qte: safeTxt_(it.qte || ''), modPar: '', modLe: ''
+    })));
+    return true;
+  },
+  addBon: function (chId, photos) {
+    if (!photos || !photos.length) throw new Error('Aucune photo fournie.');
+    const c = all_('ch').find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
+    const azi = today_(), bons = json_(c.bons, []);
+    bons.push({ url: pdfFromPhotos_('Bon de livraison – ' + c.nume + ' – ' + azi, 'Bon - ' + c.nume + ' - ' + azi, 'Pontaj - Bons de livraison', photos), date: azi, n: photos.length });
+    c.bons = JSON.stringify(bons); c.modif = Date.now(); update_('ch', c); return true;
+  },
+  delChantier: function (id) {
+    if (!all_('ch').some(c => c.id === id)) throw new Error('Chantier introuvable.');
+    remove_('items', i => i.chId === id); remove_('ch', c => c.id === id); return true;
+  },
+  addItem: function (chId, tip, text, autor, qte) {
+    if (!STATUTS[tip]) throw new Error('Type inconnu : ' + tip);
+    text = String(text || '').trim(); if (!text) throw new Error('Le texte est vide.');
+    const c = all_('ch').find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
+    append_('items', { id: uid_(), chId: chId, slug: c.slug, tip: tip, text: safeTxt_(text), status: STATUTS[tip][0], data: today_(), autor: safeTxt_(autor), qte: safeTxt_(qte || ''), modPar: '', modLe: '' });
+    touch_(chId); return true;
+  },
+  modItem: function (id, text, status, qte, autor) {
+    const i = all_('items').find(x => x.id === id); if (!i) throw new Error('Ligne introuvable.');
+    if (text !== null && text !== undefined) { if (!String(text).trim()) throw new Error('Le texte est vide.'); i.text = safeTxt_(text); }
+    if (status) { if (!STATUTS[i.tip] || STATUTS[i.tip].indexOf(status) === -1) throw new Error('Statut invalide.'); i.status = status; }
+    if (qte !== null && qte !== undefined) i.qte = safeTxt_(qte);
+    i.modPar = safeTxt_(autor); i.modLe = now_();
+    update_('items', i); touch_(i.chId); return true;
+  },
+  delItem: function (id) {
+    const i = all_('items').find(x => x.id === id);
+    remove_('items', x => x.id === id); if (i) touch_(i.chId); return true;
+  },
+
+  /* ---- control financiar ---- */
+  getFinante: function () {
+    const sv = {}; API.getSuivi('__admin').forEach(c => sv[c.id] = c);
+    const mats = all_('finMat');
+    return all_('fin').map(r => {
+      const m = mats.filter(x => x.chId === r.id).map(x => ({ id: x.id, chId: x.chId, desc: x.desc, montant: +x.montant || 0, data: x.data, url: x.url }));
+      const matTotal = r2_(m.reduce((a, x) => a + x.montant, 0));
+      const s = r.suiviId ? sv[r.suiviId] : null;
+      return { id: r.id, nom: r.nom, facture: +r.facture || 0, mo: +r.mo || 0, data: r.data, budget: +r.budget || 0, suiviId: r.suiviId, mats: m, matTotal: matTotal,
+               profit: r2_((+r.facture || 0) - (+r.mo || 0) - matTotal),
+               suivi: s ? { nume: s.nume, bons: s.bons, materiel: s.items.filter(x => x.tip === 'materiel'), suppl: s.items.filter(x => x.tip === 'suppl') } : null };
+    }).reverse();
+  },
+  suiviList: function () { return API.getSuivi('__admin').map(c => ({ id: c.id, nume: c.nume })); },
+  saveFin: function (o) {
+    const nom = String(o.nom || '').trim(); if (!nom) throw new Error('Le nom du chantier est vide.');
+    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || '') };
+    if (o.id) {
+      const f = all_('fin').find(x => x.id === o.id); if (!f) throw new Error('Chantier introuvable.');
+      Object.keys(v).forEach(k => f[k] = v[k]); update_('fin', f);
+    } else {
+      v.id = uid_(); v.data = today_(); append_('fin', v);
+    }
+    return true;
+  },
+  delFin: function (id) {
+    all_('finMat').filter(m => m.chId === id).forEach(m => trashUrl_(m.url));
+    remove_('finMat', m => m.chId === id); remove_('fin', f => f.id === id); return true;
+  },
+  addMats: function (chId, items) {
+    const ok = (items || []).filter(it => String(it.desc || '').trim() && +it.montant > 0);
+    if (!ok.length) throw new Error('Aucune facture valide.');
+    append_('finMat', ok.map(it => ({
+      id: uid_(), chId: chId, desc: safeTxt_(it.desc), montant: r2_(it.montant), data: today_(),
+      url: (it.photos && it.photos.length) ? pdfFromPhotos_('Facture – ' + it.desc + ' – ' + today_(), 'Facture - ' + it.desc + ' - ' + today_(), 'Pontaj - Factures materiaux', it.photos) : ''
+    })));
+    return true;
+  },
+  attachMat: function (id, photos) {
+    if (!photos || !photos.length) throw new Error('Aucune photo fournie.');
+    const m = all_('finMat').find(x => x.id === id); if (!m) throw new Error('Facture introuvable.');
+    const url = pdfFromPhotos_('Facture – ' + m.desc + ' – ' + today_(), 'Facture - ' + m.desc + ' - ' + today_(), 'Pontaj - Factures materiaux', photos);
+    trashUrl_(m.url); m.url = url; update_('finMat', m); return true;
+  },
+  delMat: function (id) {
+    const m = all_('finMat').find(x => x.id === id); if (m) trashUrl_(m.url);
+    remove_('finMat', x => x.id === id); return true;
+  }
+};
+function touch_(chId) { const c = all_('ch').find(x => x.id === chId); if (c) { c.modif = Date.now(); update_('ch', c); } }
+
+/* =====================================================================
+   MENIUL „VerTech” DIN SHEET
+   ===================================================================== */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('VerTech')
+    .addItem('1. Créer les feuilles', 'menuSetup')
+    .addItem('2. Définir le PIN administrateur', 'menuPin')
+    .addItem('3. Importer les anciennes données', 'menuImport')
+    .addSeparator()
+    .addItem('Afficher les liens des utilisateurs', 'menuLinks')
+    .addItem('Déconnecter tous les administrateurs', 'menuLogoutAll')
+    .addToUi();
+}
+function menuSetup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(SCHEMA).forEach(sh_);
+  ss.getSheets().forEach(s => {
+    const known = Object.keys(SCHEMA).some(k => SCHEMA[k].sheet === s.getName());
+    if (!known && s.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(s);
+  });
+  DriveApp.getRootFolder(); // cere de la început permisiunea Drive (pentru PDF-uri)
+  SpreadsheetApp.getUi().alert('Les feuilles sont prêtes. Étape suivante : menu VerTech → 2. Définir le PIN administrateur.');
+}
+function menuPin() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('PIN administrateur', 'Choisissez un code PIN (au moins 6 chiffres ou lettres). Il protège le panneau Administration.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const pin = r.getResponseText().trim();
+  if (pin.length < 6) return ui.alert('Le PIN doit contenir au moins 6 caractères. Rien n\'a été changé.');
+  const p = PropertiesService.getScriptProperties();
+  const salt = Utilities.getUuid();
+  p.setProperty('PIN_SALT', salt);
+  p.setProperty('ADMIN_PIN_HASH', hash_(salt + pin));
+  menuLogoutAll(true);
+  ui.alert('PIN enregistré. Les anciennes connexions administrateur ont été fermées.');
+}
+function menuLogoutAll(silent) {
+  const p = PropertiesService.getScriptProperties();
+  Object.keys(p.getProperties()).forEach(k => { if (k.indexOf('adm_') === 0) p.deleteProperty(k); });
+  if (silent !== true) SpreadsheetApp.getUi().alert('Tous les administrateurs ont été déconnectés.');
+}
+function menuLinks() {
+  const html = users_().map(u => '<p><b>' + u.nume + '</b> (' + u.rol + (u.activ === true ? '' : ', inactif') + ')<br><input style="width:100%" readonly value="' +
+    CONFIG.APP_URL + '?u=' + encodeURIComponent(u.token) + '" onclick="this.select()"></p>').join('') || '<p>Aucun utilisateur.</p>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput('<div style="font-family:sans-serif;font-size:13px">' + html + '</div>').setWidth(520).setHeight(420), 'Liens des utilisateurs');
+}
+
+/* =====================================================================
+   IMPORT DIN SHEET-UL VECHI („Jesus 2027”)
+   - utilizatorii (cu linkuri noi), jurnalele, săptămânile plătite, facturile
+   - datele vechi din Sheet1 / Sheet2 / Facturi merg la utilizatorul „Ionut”
+   - Suivi chantiers, Contrôle financier, linkurile externe
+   ===================================================================== */
+function menuImport() {
+  const ui = SpreadsheetApp.getUi();
+  if (all_('jurnal').length || all_('users').length) {
+    const c = ui.alert('Des données existent déjà', 'Ce Sheet contient déjà des utilisateurs ou des pointages. Importer quand même ? (risque de doublons)', ui.ButtonSet.YES_NO);
+    if (c !== ui.Button.YES) return;
+  }
+  const rep = importOld_();
+  ui.alert('Import terminé', rep.join('\n'), ui.ButtonSet.OK);
+}
+function oldRows_(ss, name) {
+  const s = ss.getSheetByName(name);
+  if (!s || s.getLastRow() < 2) return [];
+  return s.getRange(2, 1, s.getLastRow() - 1, s.getLastColumn()).getValues().filter(r => r.some(v => v !== '' && v !== null));
+}
+function importOld_() {
+  const old = SpreadsheetApp.openById(CONFIG.OLD_SPREADSHEET_ID);
+  const rep = [];
+  const existing = users_();
+  let nextId = existing.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1;
+  const slugs = existing.map(u => u.slug);
+  const newUsers = [];
+  const addUser = (slug, nume, rol, activ, data) => {
+    if (slugs.indexOf(slug) !== -1) return;
+    slugs.push(slug);
+    newUsers.push({ id: nextId++, slug: slug, nume: nume, data: data || today_(), activ: activ, rol: rol, token: newToken_(slug), tH: CONFIG.TARIF_H, tK: CONFIG.TARIF_KM, taburi: '' });
+  };
+
+  // 1. utilizatori (coloana F din vechiul sheet conține rolul)
+  oldRows_(old, 'Utilizatori').forEach(r => {
+    const slug = String(r[1]).trim(); if (!slug) return;
+    addUser(slug, String(r[2] || slug), String(r[5] || 'user').trim() || 'user', r[4] !== false && String(r[4]).toUpperCase() !== 'FALSE', cellText_(r[3]));
+  });
+  // 2. Ionut — datele vechi din Sheet1
+  const legacy = oldRows_(old, 'Sheet1');
+  if (legacy.length) addUser('ionut', 'Ionut', 'user', true, '2026-01-01');
+  append_('users', newUsers);
+  rep.push(newUsers.length + ' utilisateur(s) importé(s) avec de nouveaux liens.');
+
+  // 3. jurnale: Sheet1 → ionut, <slug>_Jurnal → slug
+  const days = [], seen = {};
+  const pushDays = (slug, rows) => rows.forEach(r => {
+    const data = cellText_(r[1]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return;
+    if (/^test/i.test(String(r[4] || ''))) return; // rânduri de test
+    const k = slug + '|' + data; if (seen[k]) return; seen[k] = 1;
+    const inn = cellText_(r[2]), out = cellText_(r[3]);
+    days.push({ id: uid_(), slug: slug, data: data, in: inn, out: out, strada: safeTxt_(r[4]), ore: (inn && out) ? calcOre_(inn, out) : (+r[5] || 0),
+                km: +r[6] || 0, parcare: +r[9] || 0, cash: r[8] === true || String(r[8]).toUpperCase() === 'TRUE', tH: num_(r[10], CONFIG.TARIF_H), tK: num_(r[11], CONFIG.TARIF_KM) });
+  });
+  pushDays('ionut', legacy);
+  slugs.forEach(s => pushDays(s, oldRows_(old, s + '_Jurnal')));
+  append_('jurnal', days);
+  rep.push(days.length + ' journée(s) de pointage importée(s).');
+
+  // 4. săptămâni plătite: Sheet2 → ionut, <slug>_Stats → slug  (coloane: ID,TotH,TotKM,SumH,SumKM,Total,Sapt,An,Parcare,Status)
+  const pl = [], seenP = {};
+  const pushPaid = (slug, rows) => rows.forEach(r => {
+    if (String(r[9]).trim().toLowerCase() !== 'platit') return;
+    const k = slug + '|' + r[7] + '|' + r[6]; if (seenP[k] || !r[6] || !r[7]) return; seenP[k] = 1;
+    pl.push({ slug: slug, an: +r[7], sapt: +r[6], data: today_() });
+  });
+  if (legacy.length) pushPaid('ionut', oldRows_(old, 'Sheet2'));
+  slugs.forEach(s => pushPaid(s, oldRows_(old, s + '_Stats')));
+  append_('plati', pl);
+  rep.push(pl.length + ' semaine(s) payée(s) importée(s).');
+
+  // 5. facturi: Facturi → ionut, <slug>_Facturi → slug
+  const fc = [];
+  const pushFact = (slug, rows) => rows.forEach(r => {
+    if (!r[1] && !r[6]) return;
+    const total = +r[6] || 0, avans = +r[10] || 0;
+    fc.push({ id: uid_(), slug: slug, numar: safeTxt_(r[1]), saptamani: String(r[2]), totalH: +r[3] || 0, totalKM: +r[4] || 0, totalParcare: +r[5] || 0, total: total,
+              an: +r[7] || 2026, dataCreare: cellText_(r[8]), obs: safeTxt_(r[9] || ''), avans: avans, status: String(r[11] || (avans >= total && total > 0 ? 'Platit' : 'Neplatit')) });
+  });
+  if (legacy.length) pushFact('ionut', oldRows_(old, 'Facturi'));
+  slugs.forEach(s => pushFact(s, oldRows_(old, s + '_Facturi')));
+  append_('facturi', fc);
+  rep.push(fc.length + ' facture(s) importée(s). Vérifiez les heures : l\'ancien système arrondissait les demi-heures sur les factures.');
+
+  // 6. linkuri externe
+  const ln = oldRows_(old, 'LinkuriExterne').map((r, i) => ({ id: i + 1, nume: safeTxt_(r[1]), url: String(r[2]), data: cellText_(r[3]) }));
+  append_('links', ln);
+
+  // 7. Suivi chantiers (totul trece sub contul admin)
+  const adm = adminUser_();
+  const admSlug = adm ? adm.slug : 'jesus';
+  const ch = oldRows_(old, 'ChantiersListe').map(r => ({ id: String(r[0]), slug: admSlug, nume: safeTxt_(r[2]), data: cellText_(r[3]), bons: String(r[4] || '[]') || '[]', modif: (+r[5] || 0) < 1e11 ? (+r[5] || 0) * 1000 : +r[5], autor: safeTxt_(r[6] || '') }));
+  append_('ch', ch);
+  const it = oldRows_(old, 'ChantiersItems').map(r => ({ id: String(r[0]), chId: String(r[1]), slug: admSlug, tip: String(r[3]), text: safeTxt_(r[4]), status: String(r[5]), data: cellText_(r[6]),
+                                                          autor: safeTxt_(r[7] || ''), qte: safeTxt_(r[8] === '' ? '' : String(r[8])), modPar: safeTxt_(r[9] || ''), modLe: cellText_(r[10]) }));
+  append_('items', it);
+  rep.push(ch.length + ' chantier(s) Suivi et ' + it.length + ' ligne(s) importés.');
+
+  // 8. Contrôle financier
+  const fi = oldRows_(old, 'FinanteChantiers').map(r => ({ id: String(r[0]), nom: safeTxt_(r[1]), facture: +r[2] || 0, mo: +r[3] || 0, data: cellText_(r[4]), budget: +r[5] || 0, suiviId: String(r[6] || '') }));
+  append_('fin', fi);
+  const fm = oldRows_(old, 'FinanteMateriaux').map(r => ({ id: String(r[0]), chId: String(r[1]), desc: safeTxt_(r[2]), montant: +r[3] || 0, data: cellText_(r[4]), url: String(r[5] || '') }));
+  append_('finMat', fm);
+  rep.push(fi.length + ' chantier(s) financier(s) et ' + fm.length + ' facture(s) matériaux importés.');
+  rep.push('Les anciens tarifs par utilisateur ne sont pas lisibles depuis l\'ancien script : vérifiez-les dans Administration → Tarifs.');
+  return rep;
+}
