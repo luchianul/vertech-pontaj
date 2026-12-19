@@ -45,8 +45,8 @@ const SCHEMA = {
             cols: [['id', 'ID'], ['chId', 'ChantierID'], ['slug', 'Slug'], ['tip', 'Tip'], ['text', 'Text'], ['status', 'Status'], ['data', 'Data'], ['autor', 'Autor'], ['qte', 'Qte'], ['modPar', 'ModifPar'], ['modLe', 'ModifLe']] },
   fin:    { sheet: 'FinanteChantiers', text: ['id', 'nom', 'data', 'suiviId', 'santier'],
             cols: [['id', 'ID'], ['nom', 'Nom'], ['facture', 'Facture'], ['mo', 'MainOeuvre'], ['data', 'DataCreare'], ['budget', 'Budget'], ['suiviId', 'SuiviID'], ['santier', 'SantierPontaj']] },
-  finMat: { sheet: 'FinanteMateriaux', text: ['id', 'chId', 'desc', 'data', 'url'],
-            cols: [['id', 'ID'], ['chId', 'ChantierID'], ['desc', 'Description'], ['montant', 'Montant'], ['data', 'Date'], ['url', 'PDF']] }
+  finMat: { sheet: 'FinanteMateriaux', text: ['id', 'chId', 'desc', 'data', 'url', 'cat'],
+            cols: [['id', 'ID'], ['chId', 'ChantierID'], ['desc', 'Description'], ['montant', 'Montant'], ['data', 'Date'], ['url', 'PDF'], ['cat', 'Categorie']] }
 };
 
 const STATUTS = { materiel: ['A commander', 'Commandé', 'Livré'], probleme: ['Ouvert', 'Résolu'], afaire: ['À faire', 'Fait'], suppl: ['À facturer', 'Facturé'] };
@@ -694,22 +694,14 @@ const API = {
   getFinante: function () {
     const sv = {}; API.getSuivi('__admin').forEach(c => sv[c.id] = c);
     const mats = all_('finMat');
-    const fins = all_('fin');
-    const need = fins.some(r => r.santier);
-    const names = {}; users_().forEach(u => names[u.slug] = u.nume);
-    const jurnal = need ? all_('jurnal') : [];
-    const y = new Date().getFullYear();
-    const externe = need ? [].concat(extFetch_(y, all_('links')), extFetch_(y - 1, all_('links'))) : [];
-    return fins.map(r => {
-      const sl = santList_(r.santier);
-      const pt = sl.length ? santierCost_(sl.map(santKey_), jurnal, externe, names) : null;
-      const m = mats.filter(x => x.chId === r.id).map(x => ({ id: x.id, chId: x.chId, desc: x.desc, montant: +x.montant || 0, data: x.data, url: x.url }));
+    const CATS = ['mat', 'colab', 'sal', 'autre'];
+    return all_('fin').map(r => {
+      const m = mats.filter(x => x.chId === r.id).map(x => ({ id: x.id, chId: x.chId, desc: x.desc, montant: +x.montant || 0, data: x.data, url: x.url, cat: CATS.indexOf(x.cat) !== -1 ? x.cat : 'mat' }));
+      const tot = {}; CATS.forEach(k => tot[k] = r2_(m.filter(x => x.cat === k).reduce((a, x) => a + x.montant, 0)));
       const matTotal = r2_(m.reduce((a, x) => a + x.montant, 0));
       const s = r.suiviId ? sv[r.suiviId] : null;
-      const ptTot = pt ? pt.cost + pt.depl : 0;
-      return { id: r.id, nom: r.nom, facture: +r.facture || 0, mo: +r.mo || 0, data: r.data, budget: +r.budget || 0, suiviId: r.suiviId, mats: m, matTotal: matTotal,
-               santier: sl, pontaj: pt,
-               profit: r2_((+r.facture || 0) - (+r.mo || 0) - ptTot - matTotal),
+      return { id: r.id, nom: r.nom, facture: +r.facture || 0, mo: +r.mo || 0, data: r.data, budget: +r.budget || 0, suiviId: r.suiviId, mats: m, tot: tot, matTotal: matTotal,
+               profit: r2_((+r.facture || 0) - (+r.mo || 0) - matTotal),
                suivi: s ? { nume: s.nume, bons: s.bons, materiel: s.items.filter(x => x.tip === 'materiel'), suppl: s.items.filter(x => x.tip === 'suppl') } : null };
     }).reverse();
   },
@@ -724,8 +716,7 @@ const API = {
   },
   saveFin: function (o) {
     const nom = String(o.nom || '').trim(); if (!nom) throw new Error('Le nom du chantier est vide.');
-    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || ''),
-                santier: (() => { const l = [].concat(o.santier || []).map(x => String(x).trim()).filter(Boolean); return l.length > 1 ? JSON.stringify(l) : (l[0] || ''); })() };
+    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || '') };
     if (o.id) {
       const f = all_('fin').find(x => x.id === o.id); if (!f) throw new Error('Chantier introuvable.');
       Object.keys(v).forEach(k => f[k] = v[k]); update_('fin', f);
@@ -742,7 +733,7 @@ const API = {
     const ok = (items || []).filter(it => String(it.desc || '').trim() && +it.montant > 0);
     if (!ok.length) throw new Error('Aucune facture valide.');
     append_('finMat', ok.map(it => ({
-      id: uid_(), chId: chId, desc: safeTxt_(it.desc), montant: r2_(it.montant), data: today_(),
+      id: uid_(), chId: chId, desc: safeTxt_(it.desc), montant: r2_(it.montant), data: today_(), cat: ['mat', 'colab', 'sal', 'autre'].indexOf(it.cat) !== -1 ? it.cat : 'mat',
       url: (it.photos && it.photos.length) ? pdfFromPhotos_('Facture – ' + it.desc + ' – ' + today_(), 'Facture - ' + it.desc + ' - ' + today_(), 'Pontaj - Factures materiaux', it.photos) : ''
     })));
     return true;
