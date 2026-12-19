@@ -829,6 +829,11 @@ const S = {
     return true;
   },
 
+  unmarkWeekPaid(slug, an, sapt) {
+    const f = (DB.facturi[slug] || []).find(x => x.an == an && x.status === 'Platit' && x.saptamani.includes(+sapt));
+    if (f) throw new Error('Cette semaine fait partie de la facture « ' + f.numar + ' », marquée payée. Modifiez d\'abord le paiement de la facture.');
+    delete (DB.plati[slug] || {})[an + '-' + sapt]; return true;
+  },
   /* ---- facturi ---- */
   getFacturi(slug, an) {
     if (!tabOk(slug, 'facturi')) throw new Error('Accès interdit.');
@@ -858,6 +863,7 @@ const S = {
     f.avans = r2(a);
     f.status = a <= 0 ? 'Neplatit' : (a >= f.total ? 'Platit' : 'Partial');
     if (f.status === 'Platit') f.saptamani.forEach(w => (DB.plati[slug] = DB.plati[slug] || {})[f.an + '-' + w] = true);
+    else f.saptamani.forEach(w => { delete (DB.plati[slug] || {})[f.an + '-' + w]; });
     return { avans: f.avans, status: f.status, rest: r2(f.total - f.avans) };
   },
 
@@ -1177,7 +1183,7 @@ function uStats() {
       '<div class="d-flex justify-content-between align-items-start mb-3"><div>' +
         '<div class="text-muted small fw-bold">SEMAINE ' + s.sapt + (s.cash ? ' <span class="st" style="background:var(--cash-soft);color:var(--cash)">ESPÈCES</span>' : '') + (s.facturat ? ' <span class="st" style="background:var(--primary-soft);color:var(--primary)">' + esc(s.factura) + '</span>' : '') + '</div>' +
         '<div style="font-size:22px;font-weight:800;color:' + c[2] + '">' + eur(s.total) + '</div></div><div>' +
-        (s.platit ? '<span class="badge rounded-pill px-3 py-2" style="background:var(--cash-soft);color:var(--cash);font-weight:800;border:1px solid var(--cash)"><i class="bi bi-check-circle-fill"></i> PAYÉ</span>'
+        (s.platit ? '<div class="text-end"><span class="badge rounded-pill px-3 py-2" style="background:var(--cash-soft);color:var(--cash);font-weight:800;border:1px solid var(--cash)"><i class="bi bi-check-circle-fill"></i> PAYÉ</span><br><button class="btn btn-link btn-sm p-0 mt-1" style="font-size:12px;color:var(--muted)" onclick="uUnpay(' + s.sapt + ')">Annuler le paiement</button></div>'
                   : '<button class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" onclick="uPay(' + s.sapt + ')">ENCAISSER</button>') +
       '</div></div>' +
       '<div class="d-flex justify-content-between pt-2 mt-2" style="border-top:1px dashed var(--line);font-size:13px;color:var(--text-muted)">' +
@@ -1185,6 +1191,12 @@ function uStats() {
       '</div></div>';
   }).join('');
   $('u-inc').innerText = eur(inc); $('u-deinc').innerText = eur(deinc);
+}
+function uUnpay(sapt) {
+  const an = $('u-an').value;
+  Swal.fire({ title: 'Annuler le paiement ?', text: 'La semaine ' + sapt + ' (' + an + ') redeviendra « à encaisser ».', icon: 'question', showCancelButton: true,
+              confirmButtonText: 'Oui, annuler', cancelButtonText: 'Non', confirmButtonColor: 'var(--warn-ink)' })
+    .then(r => { if (r.isConfirmed) api('unmarkWeekPaid', ME.slug, an, sapt).then(() => { toast('success', 'Semaine ' + sapt + ' remise à encaisser'); uLoad(); }).catch(errBox); });
 }
 function uPay(sapt) {
   const an = $('u-an').value;
@@ -1344,13 +1356,14 @@ function uFactRender(list) {
       (f.status !== 'Platit' ? '<div class="d-flex justify-content-between align-items-center pt-2 mt-2" style="border-top:1px dashed var(--line)"><span class="small text-muted">' +
         (f.avans > 0 ? 'Reçu ' + eur(f.avans) + ' · reste ' + eur(f.total - f.avans) : 'Rien reçu') + '</span>' +
         '<button class="btn btn-sm btn-outline-success rounded-pill fw-bold" onclick="uFactPay(\'' + f.id + '\')">Encaisser</button></div>' : '') +
+      (f.status === 'Platit' ? '<div class="text-end pt-2 mt-2" style="border-top:1px dashed var(--line)"><button class="btn btn-link btn-sm p-0" style="font-size:12px;color:var(--muted)" onclick="uFactPay(\'' + f.id + '\')">Modifier le paiement</button></div>' : '') +
       (f.obs ? '<div class="small text-muted mt-2" style="border-top:1px dashed var(--line);padding-top:8px">' + esc(f.obs) + '</div>' : '') +
     '</div>';
   }).join('');
 }
 function uFactPay(id) {
   const f = U.fact.find(x => x.id === id); if (!f) return;
-  Swal.fire({ title: 'Encaisser · ' + esc(f.numar), html: '<div class="small text-muted mb-2">Total ' + eur(f.total) + '</div><input id="sw-av" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" placeholder="Montant reçu (€)" value="' + (f.avans || '') + '">',
+  Swal.fire({ title: 'Encaisser · ' + esc(f.numar), html: '<div class="small text-muted mb-2">Total ' + eur(f.total) + '</div><input id="sw-av" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" placeholder="Montant reçu (€)" value="' + (f.avans || '') + '"><div class="small text-muted mt-2 text-start">Mettez <b>0</b> puis « Enregistrer » pour remettre la facture (et ses semaines) à encaisser.</div>',
               showDenyButton: true, showCancelButton: true, confirmButtonText: 'Enregistrer l’acompte', denyButtonText: 'Tout est payé', cancelButtonText: 'Annuler',
               confirmButtonColor: 'var(--acc)', denyButtonColor: 'var(--ok)', preConfirm: () => document.getElementById('sw-av').value })
     .then(r => {
@@ -2042,7 +2055,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.11';
+const APP_VER = '1.12';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

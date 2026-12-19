@@ -197,7 +197,7 @@ function who_(token) {
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
 const ADMIN_FN = ['getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
-const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'getFacturi', 'createFactura',
+const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'unmarkWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
 const SUIVI_FN = ['getSuivi', 'suiviCount', 'createChantier', 'addBon', 'delChantier', 'addItem', 'modItem', 'delItem'];
 
@@ -425,6 +425,15 @@ const API = {
     return true;
   },
 
+  // anulează „plătit” pe o săptămână marcată din greșeală
+  unmarkWeekPaid: function (slug, an, sapt) {
+    const f = all_('facturi').map(factOut_).find(x => x.an == an && x.status === 'Platit' && x.saptamani.indexOf(+sapt) !== -1 &&
+                                                   all_('facturi').some(r => r.id === x.id && r.slug === slug));
+    if (f) throw new Error('Cette semaine fait partie de la facture « ' + f.numar + ' », marquée payée. Modifiez d\'abord le paiement de la facture.');
+    remove_('plati', p => p.slug === slug && p.an == an && p.sapt == sapt);
+    return true;
+  },
+
   /* ---- facturi ---- */
   getFacturi: function (slug, an) {
     if (!tabOk_(slug, 'facturi')) throw new Error('Accès interdit.');
@@ -457,7 +466,9 @@ const API = {
     f.avans = r2_(a);
     f.status = a <= 0 ? 'Neplatit' : (a >= total ? 'Platit' : 'Partial');
     update_('facturi', f);
-    if (f.status === 'Platit') markPaid_(slug, f.an, factOut_(f).saptamani);
+    const weeks = factOut_(f).saptamani;
+    if (f.status === 'Platit') markPaid_(slug, f.an, weeks);
+    else remove_('plati', p => p.slug === slug && p.an == f.an && weeks.indexOf(+p.sapt) !== -1); // factura nu mai e plătită → nici săptămânile ei
     return { avans: f.avans, status: f.status, rest: r2_(total - f.avans) };
   },
 
