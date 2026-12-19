@@ -1,6 +1,6 @@
 // VerTech Pontaj — service worker: pornire rapidă și fără semnal pentru interfață.
 // Datele (cererile POST către Apps Script) nu trec niciodată prin cache.
-const CACHE = 'vertech-pontaj-v9';
+const CACHE = 'vertech-pontaj-v10';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -11,8 +11,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // propriile fișiere: întâi rețeaua (ca să primească imediat versiunea nouă), apoi cache-ul
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r; })
+    // propriile fișiere: întâi rețeaua, ocolind cache-ul browserului (versiunea nouă apare imediat), apoi cache-ul
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r; })
       .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
   } else if (/cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host)) {
     // biblioteci (Bootstrap, SweetAlert…): din cache, altfel din rețea
