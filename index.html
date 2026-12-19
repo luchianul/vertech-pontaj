@@ -1129,7 +1129,7 @@ function openUser(slug) {
     if (started) return;
     started = true;
     showApp('U');
-    $('u-back').style.display = ADMIN_OK ? '' : 'none';
+    $('u-back').style.display = (u.rol === 'admin' && ADMIN_OK) ? '' : 'none';
     const colab = u.rol === 'colab';
     $('u-fab').style.display = colab ? 'none' : '';
     $('u-nav').style.display = colab ? 'none' : '';
@@ -1138,7 +1138,7 @@ function openUser(slug) {
     document.querySelectorAll('#u-nav .nav-item').forEach(b => { if (b.dataset.tab !== 'pontaje') b.style.display = 'none'; });
     if (colab) { uSwitch('suivi'); $('u-title').innerText = 'Suivi chantiers'; return; }
     uTabs();
-    if (!ADMIN_OK) installOffer();
+    installOffer();
     uSwitch('pontaje');
     uLoad();
     uCheckSuivi();
@@ -1870,7 +1870,7 @@ function mUser(id) {
   const s = "'" + esc(u.slug) + "'", w = (AD.week && AD.week.users || []).find(x => x.slug === u.slug);
   let h = '<div class="t">' + esc(u.nume) + '</div><div class="s">' + (u.esteAdmin ? 'Mon compte' : u.rol === 'colab' ? 'Collaborateur · Suivi uniquement' : 'Utilisateur') + (u.activ ? '' : ' · désactivé') + (w && w.h ? ' · ' + mh(w.h) + ' cette semaine' : '') + '</div>';
   if (u.esteAdmin) h += mIt('pencil-square', 'Ouvrir mon pointage', 'aMine()') + mIt('currency-euro', 'Tarifs', 'aTarife(' + s + ')');
-  else if (u.rol !== 'colab') h += mIt('eye', 'Voir le journal', 'aJournal(' + s + ')') + mIt('pencil-square', 'Modifier son pointage', 'openUser(' + s + ')') +
+  else if (u.rol !== 'colab') h += mIt('eye', 'Voir le journal', 'aJournal(' + s + ')') +
     mIt('currency-euro', 'Tarifs', 'aTarife(' + s + ')') + mIt('ui-checks', 'Onglets visibles', 'aTaburi(' + s + ')');
   h += mIt('clipboard', 'Copier le lien', 'aCopy(' + u.id + ')') + mIt('arrow-repeat', 'Nouveau lien', 'aRegen(' + u.id + ')');
   if (!u.activ) h += mIt('person-check', 'Réactiver', 'aReact(' + u.id + ')');
@@ -2234,7 +2234,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.19';
+const APP_VER = '1.20';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
