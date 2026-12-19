@@ -192,7 +192,7 @@ function who_(token) {
 }
 
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
-const ADMIN_FN = ['listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
+const ADMIN_FN = ['getSantiereToti', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
@@ -472,6 +472,26 @@ const API = {
       });
     });
     return Object.keys(acc).map(k => { acc[k].ore = r2_(acc[k].ore); return acc[k]; }).sort((a, b) => b.ore - a.ore);
+  },
+  // toate șantierele, de la toți utilizatorii, cu orele fiecăruia
+  getSantiereToti: function (an) {
+    const names = {}; users_().forEach(u => names[u.slug] = u.nume);
+    const acc = {};
+    all_('jurnal').forEach(r => {
+      const a = String(r.data).substring(0, 4); if (an && a != an) return;
+      parseStrada_(r.strada, +r.ore || 0).forEach(x => {
+        const k = x.nume.toLowerCase().replace(/\s+/g, ' ');
+        const c = acc[k] = acc[k] || { santier: x.nume, an: a, ore: 0, zile: 0, ultima: '', useri: {} };
+        c.ore += x.ore || 0; c.zile++; if (r.data > c.ultima) c.ultima = r.data;
+        const u = c.useri[r.slug] = c.useri[r.slug] || { slug: r.slug, nume: names[r.slug] || r.slug, ore: 0, zile: 0 };
+        u.ore += x.ore || 0; u.zile++;
+      });
+    });
+    return Object.keys(acc).map(k => {
+      const c = acc[k];
+      return { santier: c.santier, an: c.an, ore: r2_(c.ore), zile: c.zile, ultima: c.ultima,
+               useri: Object.keys(c.useri).map(s => ({ slug: s, nume: c.useri[s].nume, ore: r2_(c.useri[s].ore), zile: c.useri[s].zile })).sort((a, b) => b.ore - a.ore) };
+    }).sort((a, b) => b.ore - a.ore);
   },
   getStatsToti: function (an) {
     const jurnal = all_('jurnal');
