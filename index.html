@@ -131,6 +131,8 @@ body.live .proto-bar{display:none}
 #U .powered{font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.5px;margin-top:2px}
 #U .powered span{color:var(--primary);font-weight:800}
 #U .sel{background-color:var(--primary-soft);color:var(--primary);font-weight:700;border-radius:10px;border:0;font-size:14px}
+#U .logo-btn{border:0;background:none;padding:0;flex-shrink:0;border-radius:12px}#U .logo-btn img{width:44px;height:44px;border-radius:12px;display:block}
+#A .logo-btn{border:0;background:none;padding:0;flex-shrink:0}#A .logo-btn img{width:38px;height:38px;border-radius:11px;display:block}
 #U .back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;padding:6px 12px;border-radius:10px;background:var(--primary-soft);color:var(--primary);font-size:12px;font-weight:800;border:0}
 #U .app-nav{position:fixed;bottom:16px;left:16px;right:16px;max-width:720px;margin:0 auto;background:var(--bar);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:25px;display:flex;padding:8px 0;box-shadow:0 10px 25px rgba(0,0,0,.1);z-index:1001}
 #U .nav-item{border:0;background:none;text-align:center;color:var(--text-muted);flex:1;font-size:12px;font-weight:600;position:relative;padding:2px 0;min-height:44px}
@@ -156,9 +158,12 @@ body.live .proto-bar{display:none}
     <div class="page">
       <button id="u-back" class="back" onclick="openAdmin()" style="display:none"><i class="bi bi-arrow-left"></i> Admin</button>
       <div class="d-flex justify-content-between align-items-start gap-2">
-        <div style="min-width:0">
+        <div class="d-flex align-items-center gap-2" style="min-width:0">
+          <button class="logo-btn" onclick="openSettings()" aria-label="Paramètres et version"><img src="icons/icon-192.png" alt=""></button>
+          <div style="min-width:0">
           <h1 id="u-title">Journal</h1>
           <div class="powered">propulsé par <span>VerTech</span></div>
+          </div>
         </div>
         <div id="u-selectors" class="d-flex flex-column gap-1" style="width:140px;flex-shrink:0">
           <select id="u-an" class="form-select form-select-sm sel" onchange="uLoad()" aria-label="Année">
@@ -370,7 +375,7 @@ body.live .proto-bar{display:none}
 </style>
 <section id="A" class="app">
   <aside class="sidebar">
-    <div class="brand"><div class="brand-icon"><i class="bi bi-grid-1x2-fill"></i></div><div><div class="brand-title">VerTech Admin</div><div class="brand-sub">Pointage professionnel</div></div></div>
+    <div class="brand" onclick="openSettings()" style="cursor:pointer" title="Paramètres et version"><div class="brand-icon"><i class="bi bi-grid-1x2-fill"></i></div><div><div class="brand-title">VerTech Admin</div><div class="brand-sub">Pointage professionnel</div></div></div>
     <div class="nav-label">Administration</div>
     <nav class="nav-menu">
       <button class="nav-btn active" data-view="home" onclick="aTab('home')"><i class="bi bi-house-door-fill"></i><span>Accueil</span></button>
@@ -390,7 +395,7 @@ body.live .proto-bar{display:none}
 
   <main class="main">
     <div class="proto-bar"><span><b>Prototype</b> · données de démo</span><button onclick="toLauncher()"><i class="bi bi-people me-1"></i>Profils</button></div>
-    <header class="topbar"><div><h1 id="a-title">Accueil</h1><p>Gérez les utilisateurs et consultez leurs journaux</p></div></header>
+    <header class="topbar"><div class="d-flex align-items-center gap-2"><button class="logo-btn" onclick="openSettings()" aria-label="Paramètres et version"><img src="icons/icon-192.png" alt=""></button><div><h1 id="a-title">Accueil</h1><p>Gérez les utilisateurs et consultez leurs journaux</p></div></div><button class="icon-btn" onclick="openSettings()" title="Paramètres" aria-label="Paramètres"><i class="bi bi-gear"></i></button></header>
     <div class="page">
 
       <section id="a-view-home" class="view active">
@@ -2036,6 +2041,85 @@ function checkShellUpdate(force) {
     if (n > SHELL_VER) { SHELL_NEW = n; $('upd-txt').innerText = 'Nouvelle version de l\'application disponible (' + n + ').'; $('upd-bar').style.display = 'flex'; }
   }).catch(() => {});
 }
+/* ---- versiunea aplicației web + actualizare automată ---- */
+const APP_VER = '1.11';
+const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
+let WEB_LATEST = null;
+function fetchWebVersion() {
+  return fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('version'); return r.json(); })
+    .then(j => { WEB_LATEST = j; return j; });
+}
+function applyWebUpdate(v) {
+  Swal.fire({ title: 'Mise à jour automatique', icon: 'info', allowOutsideClick: false, showConfirmButton: false,
+              html: 'Installation de la version <b>' + esc(v) + '</b>…<br><span class="small text-muted">Cela prend quelques secondes. Vos données ne sont pas touchées.</span>',
+              didOpen: () => Swal.showLoading() });
+  const done = () => setTimeout(() => location.reload(), 900);
+  try {
+    const jobs = [];
+    if (window.caches) jobs.push(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))));
+    if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.update()))));
+    Promise.all(jobs).then(done, done);
+  } catch (e) { done(); }
+}
+function checkWebUpdate(auto) {
+  return fetchWebVersion().then(j => {
+    const newer = verNum(j.v) > verNum(APP_VER);
+    if (newer && auto) {
+      let tried = false; try { tried = sessionStorage.getItem('vt_upd_' + j.v) === '1'; sessionStorage.setItem('vt_upd_' + j.v, '1'); } catch (e) {}
+      if (!tried) applyWebUpdate(j.v);
+    }
+    return { latest: j, newer };
+  });
+}
+if (location.protocol === 'https:') {
+  setTimeout(() => checkWebUpdate(true).catch(() => {}), 2500);
+  let lastChk = Date.now();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastChk > 30 * 60e3) { lastChk = Date.now(); checkWebUpdate(true).catch(() => {}); } });
+}
+function openSettings() {
+  const who = (document.getElementById('A').classList.contains('on')) ? 'admin' : (ME ? 'user' : '');
+  const shell = IN_APK ? 'Application Android (APK)' : IN_EXE ? 'Programme Windows (.exe)' : isStandalone() ? 'Application installée' : 'Navigateur';
+  const row = (l, v) => '<div class="d-flex justify-content-between gap-3 py-2" style="border-bottom:1px dashed var(--line)"><span style="color:var(--muted)">' + l + '</span><b style="text-align:right">' + v + '</b></div>';
+  const html = '<div class="text-start" style="font-size:15px">' +
+    row('Version', '<span id="st-ver">' + APP_VER + '</span>') +
+    row('État', '<span id="st-state"><span class="spinner-border spinner-border-sm"></span> vérification…</span>') +
+    (SHELL_VER ? row(IN_APK ? 'Version APK' : 'Version Windows', String(SHELL_VER) + (SHELL_NEW > SHELL_VER ? ' <span style="color:var(--warn-ink)">→ ' + SHELL_NEW + ' disponible</span>' : '')) : '') +
+    row('Utilisée comme', shell) +
+    (who === 'user' ? row('Connecté', esc(ME.nume)) : who === 'admin' ? row('Connecté', 'Administrateur') : '') +
+    row('Thème', 'automatique (clair / sombre)') +
+    '<div id="st-note" class="small mt-2" style="color:var(--muted)"></div>' +
+    '<div class="d-flex flex-wrap gap-2 mt-3">' +
+      '<button class="btn btn-primary btn-sm fw-bold" id="st-btn" onclick="settingsCheck(true)"><i class="bi bi-arrow-repeat me-1"></i>Vérifier les mises à jour</button>' +
+      (SHELL_VER && SHELL_NEW > SHELL_VER ? '<button class="btn btn-outline-primary btn-sm fw-bold" onclick="shellUpdate()"><i class="bi bi-download me-1"></i>Mettre à jour l\'' + (IN_APK ? 'APK' : 'application Windows') + '</button>' : '') +
+      (!SHELL_VER && !isStandalone() && LIVE ? '<button class="btn btn-outline-secondary btn-sm fw-bold" onclick="installApp()"><i class="bi bi-phone me-1"></i>Installer l\'application</button>' : '') +
+      (LIVE && who ? '<button class="btn btn-outline-secondary btn-sm fw-bold" onclick="settingsLogout()"><i class="bi bi-box-arrow-left me-1"></i>Déconnexion</button>' : '') +
+    '</div></div>';
+  Swal.fire({ title: 'Paramètres', html, showConfirmButton: true, confirmButtonText: 'Fermer', confirmButtonColor: 'var(--acc)', didOpen: () => settingsCheck(false) });
+}
+function settingsCheck(manual) {
+  const st = $('st-state'); if (!st) return;
+  st.innerHTML = '<span class="spinner-border spinner-border-sm"></span> vérification…';
+  if (SHELL_VER && manual) checkShellUpdate(true);
+  checkWebUpdate(false).then(r => {
+    const note = $('st-note');
+    if (r.newer) {
+      st.innerHTML = '<span style="color:var(--warn-ink)">version ' + esc(r.latest.v) + ' disponible</span>';
+      $('st-btn').outerHTML = '<button class="btn btn-primary btn-sm fw-bold" onclick="applyWebUpdate(\'' + esc(r.latest.v) + '\')"><i class="bi bi-download me-1"></i>Mettre à jour maintenant</button>';
+      if (note) note.innerHTML = '<b>Nouveautés :</b> ' + esc(r.latest.note || '');
+    } else {
+      st.innerHTML = '<span style="color:var(--ok)"><i class="bi bi-check-circle-fill"></i> à jour</span>';
+      if (note) note.innerHTML = r.latest.note ? '<b>Dans cette version :</b> ' + esc(r.latest.note) + (r.latest.data ? ' <span>(' + esc(r.latest.data) + ')</span>' : '') : '';
+    }
+  }).catch(() => { st.innerHTML = '<span style="color:var(--muted)">impossible de vérifier (hors ligne ?)</span>'; });
+}
+function settingsLogout() {
+  const adm = document.getElementById('A').classList.contains('on');
+  if (adm) return aLogout();
+  Swal.fire({ title: 'Se déconnecter de cet appareil ?', text: 'Pour revenir, il faudra rouvrir votre lien personnel.', icon: 'warning', showCancelButton: true,
+              confirmButtonText: 'Déconnexion', cancelButtonText: 'Annuler', confirmButtonColor: 'var(--danger)' })
+    .then(r => { if (r.isConfirmed) { setSession(null); ME = null; showWelcome(); } });
+}
+
 /* ---- link-uri vertechpontaj:// în APK ---- */
 function handleAppLink(url) {
   const m = String(url || '').match(/[?&]u=([^&#]+)/);

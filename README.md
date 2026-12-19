@@ -85,3 +85,11 @@ apps-script/Code.gs   serverul (se lipește în Apps Script)
 - plata e legată de an + săptămână și se sincronizează cu facturile
 - săptămânile de la schimbarea anului sunt corecte (ISO)
 - panoul admin e protejat cu PIN; linkurile utilizatorilor au cod secret și pot fi înlocuite
+
+## Versiuni
+Versiunea aplicației web e în `version.json` și în `index.html` (`APP_VER`). La fiecare modificare:
+```
+python3 tools/versiune.py "Ce s-a schimbat"
+```
+Aplicațiile deschise văd versiunea nouă, afișează „Mise à jour automatique” câteva secunde și se reîncarcă singure.
+Versiunea se vede apăsând pe logo → **Paramètres**.
