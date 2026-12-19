@@ -381,11 +381,18 @@ function extHours_(an, links) {
   });
 }
 // orele și costurile tuturor (interni + externi) pe un șantier din pontaje
-function santierCost_(key, interne, externe, names) {
+// câmpul SantierPontaj: o adresă (text) sau mai multe (listă JSON)
+function santList_(v) {
+  v = String(v || '').trim(); if (!v) return [];
+  if (v.charAt(0) === '[') return json_(v, []).map(x => String(x).trim()).filter(Boolean);
+  return [v];
+}
+function santierCost_(keys, interne, externe, names) {
+  keys = [].concat(keys);
   const res = { ore: 0, cost: 0, depl: 0, zile: 0, useri: {} };
   const add = (who, strada, ore, km, prk, tH, tK) => {
     parseStrada_(strada, ore).forEach(x => {
-      if (santKey_(x.nume) !== key) return;
+      if (keys.indexOf(santKey_(x.nume)) === -1) return;
       const f = ore > 0 ? (x.ore || 0) / ore : 1;          // la zilele cu mai multe adrese: km și parcarea se împart după ore
       const o = x.ore || 0, c = o * tH, d = f * (km * tK + prk);
       res.ore += o; res.cost += c; res.depl += d; res.zile++;
@@ -694,13 +701,14 @@ const API = {
     const y = new Date().getFullYear();
     const externe = need ? [].concat(extFetch_(y, all_('links')), extFetch_(y - 1, all_('links'))) : [];
     return fins.map(r => {
-      const pt = r.santier ? santierCost_(santKey_(r.santier), jurnal, externe, names) : null;
+      const sl = santList_(r.santier);
+      const pt = sl.length ? santierCost_(sl.map(santKey_), jurnal, externe, names) : null;
       const m = mats.filter(x => x.chId === r.id).map(x => ({ id: x.id, chId: x.chId, desc: x.desc, montant: +x.montant || 0, data: x.data, url: x.url }));
       const matTotal = r2_(m.reduce((a, x) => a + x.montant, 0));
       const s = r.suiviId ? sv[r.suiviId] : null;
       const ptTot = pt ? pt.cost + pt.depl : 0;
       return { id: r.id, nom: r.nom, facture: +r.facture || 0, mo: +r.mo || 0, data: r.data, budget: +r.budget || 0, suiviId: r.suiviId, mats: m, matTotal: matTotal,
-               santier: r.santier || '', pontaj: pt,
+               santier: sl, pontaj: pt,
                profit: r2_((+r.facture || 0) - (+r.mo || 0) - ptTot - matTotal),
                suivi: s ? { nume: s.nume, bons: s.bons, materiel: s.items.filter(x => x.tip === 'materiel'), suppl: s.items.filter(x => x.tip === 'suppl') } : null };
     }).reverse();
@@ -716,7 +724,8 @@ const API = {
   },
   saveFin: function (o) {
     const nom = String(o.nom || '').trim(); if (!nom) throw new Error('Le nom du chantier est vide.');
-    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || ''), santier: String(o.santier || '').trim() };
+    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || ''),
+                santier: (() => { const l = [].concat(o.santier || []).map(x => String(x).trim()).filter(Boolean); return l.length > 1 ? JSON.stringify(l) : (l[0] || ''); })() };
     if (o.id) {
       const f = all_('fin').find(x => x.id === o.id); if (!f) throw new Error('Chantier introuvable.');
       Object.keys(v).forEach(k => f[k] = v[k]); update_('fin', f);

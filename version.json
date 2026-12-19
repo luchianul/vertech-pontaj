@@ -1,5 +1,5 @@
 {
-  "v": "1.15",
+  "v": "1.16",
   "data": "2026-12-19",
-  "note": "Correction : tarifs des pointages eTime lus dans les bonnes colonnes (Contrôle financier)."
+  "note": "Contrôle financier : plusieurs adresses du pointage par chantier (chacun écrit l'adresse à sa façon), avec recherche."
 }
