@@ -1,5 +1,5 @@
 {
-  "v": "1.13",
+  "v": "1.14",
   "data": "2026-12-19",
-  "note": "Heures des applications externes (eTime, Ioan) dans le graphique ; adresse API facultative par lien."
+  "note": "Contrôle financier : heures et frais du pointage (internes et externes) ajoutés automatiquement à chaque chantier."
 }

@@ -699,7 +699,7 @@ function seedDB() {
   it(B, 'materiel', 'Interrupteur + manette', 'Livré', 'Gabi', '1');
   it(B, 'materiel', 'Boîte double', 'Commandé', 'Gabi', '3');
   it(B, 'afaire', 'Finitions salon', 'Fait', 'Gabi');
-  DB.fin.push({ id: 'f1', nom: 'Rue de la Station 14, Namur', facture: 6800, mo: 2500, data: '2026-10-12', budget: 6000, suiviId: A.id });
+  DB.fin.push({ id: 'f1', nom: 'Rue de la Station 14, Namur', facture: 14800, mo: 0, data: '2026-10-12', budget: 12000, suiviId: A.id, santier: 'Rue de la Station 14, Namur' });
   DB.fin.push({ id: 'f2', nom: 'Avenue des Tilleuls 9, Gembloux', facture: 5400, mo: 2800, data: '2026-10-13', budget: 5000, suiviId: B.id });
   DB.finMat.push({ id: uid(), chId: 'f1', desc: 'Facture grossiste 3545', montant: 877, data: '2026-10-14', url: '' });
   DB.finMat.push({ id: uid(), chId: 'f1', desc: 'Facture quincaillerie 5657', montant: 698, data: '2026-10-20', url: '' });
@@ -978,18 +978,31 @@ const S = {
   /* ---- control financiar ---- */
   getFinante() {
     const sv = {}; S.getSuivi('__admin').forEach(c => sv[c.id] = c);
+    const names = {}; DB.users.forEach(u => names[u.slug] = u.nume);
+    const cost = key => {
+      const res = { ore: 0, cost: 0, depl: 0, zile: 0, useri: {} };
+      Object.keys(DB.jurnal).forEach(slug => (DB.jurnal[slug] || []).forEach(r => parseStrada(r.strada, r.ore).forEach(x => {
+        if (x.nume.toLowerCase().replace(/\s+/g, ' ').trim() !== key) return;
+        const f = r.ore > 0 ? (x.ore || 0) / r.ore : 1, o = x.ore || 0, c = o * r.tH, d = f * (r.km * r.tK + r.parcare);
+        res.ore += o; res.cost += c; res.depl += d; res.zile++;
+        const u = res.useri[slug] = res.useri[slug] || { nume: names[slug] || slug, ore: 0, cost: 0, depl: 0 }; u.ore += o; u.cost += c; u.depl += d;
+      })));
+      return { ore: r2(res.ore), cost: r2(res.cost), depl: r2(res.depl), zile: res.zile, useri: Object.values(res.useri).map(u => ({ nume: u.nume, ore: r2(u.ore), cost: r2(u.cost), depl: r2(u.depl) })).sort((a, b) => b.ore - a.ore) };
+    };
     return DB.fin.map(r => {
       const mats = DB.finMat.filter(m => m.chId === r.id);
       const matTotal = r2(mats.reduce((a, m) => a + m.montant, 0));
       const s = r.suiviId ? sv[r.suiviId] : null;
-      return { ...r, mats, matTotal, profit: r2(r.facture - r.mo - matTotal),
+      const pt = r.santier ? cost(String(r.santier).toLowerCase().replace(/\s+/g, ' ').trim()) : null;
+      return { ...r, santier: r.santier || '', pontaj: pt, mats, matTotal, profit: r2(r.facture - r.mo - (pt ? pt.cost + pt.depl : 0) - matTotal),
                suivi: s ? { nume: s.nume, bons: s.bons, materiel: s.items.filter(x => x.tip === 'materiel'), suppl: s.items.filter(x => x.tip === 'suppl') } : null };
     }).reverse();
   },
   suiviList() { return S.getSuivi('__admin').map(c => ({ id: c.id, nume: c.nume })); },
+  santierNames() { const seen = {}; Object.values(DB.jurnal).forEach(L => L.forEach(r => parseStrada(r.strada, r.ore).forEach(x => { const k = x.nume.toLowerCase().trim(); if (!seen[k] || r.data > seen[k].d) seen[k] = { n: x.nume, d: r.data }; }))); return Object.values(seen).sort((a, b) => b.d.localeCompare(a.d)).map(x => x.n); },
   saveFin(o) {
     const nom = String(o.nom || '').trim(); if (!nom) throw new Error('Le nom du chantier est vide.');
-    const v = { nom, facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: o.suiviId || '' };
+    const v = { nom, facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: o.suiviId || '', santier: o.santier || '' };
     if (o.id) { const f = DB.fin.find(x => x.id === o.id); if (!f) throw new Error('Chantier introuvable.'); Object.assign(f, v); }
     else DB.fin.push({ id: uid(), data: today(), ...v });
     return true;
@@ -1870,12 +1883,21 @@ function aFin(silent) {
   if (!silent) $('a-fin').innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
   api('getFinante').then(aFinRender).catch(errBox);
 }
+function finPontaj(c) {
+  if (!c.santier) return '';
+  const p = c.pontaj;
+  if (!p || !p.ore) return '<div class="fin-budget" style="color:var(--muted)"><i class="bi bi-stopwatch me-1"></i>Pointage « ' + esc(c.santier) + ' » : aucune heure trouvée pour le moment.</div>';
+  return '<div class="fin-budget"><div><i class="bi bi-stopwatch-fill me-1" style="color:var(--acc)"></i><b>Pointage « ' + esc(c.santier) + ' »</b> : ' + fh(p.ore) + ' h · ' + p.zile + ' jour' + (p.zile > 1 ? 's' : '') +
+    ' · heures ' + fmtE(p.cost) + (p.depl ? ' · déplacements ' + fmtE(p.depl) : '') + (c.mo ? ' · autres frais ' + fmtE(c.mo) : '') + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + p.useri.map(u => '<span style="background:var(--chip);color:var(--ink2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">' + esc(u.nume) + ' · ' + fh(u.ore) + ' h · ' + fmtE(u.cost + u.depl) + '</span>').join('') + '</div></div>';
+}
 function finCall(fn, ...args) { api(fn, ...args).then(() => { Swal.close(); aFin(true); }).catch(errBox); }
 function finToggle(id) { FIN.open[id] = !FIN.open[id]; aFinRender(FIN.data); }
 function aFinRender(list) {
   FIN.data = list || [];
   let tF = 0, tM = 0, tX = 0;
-  FIN.data.forEach(c => { tF += c.facture; tM += c.mo; tX += c.matTotal; });
+  const ptCost = c => c.pontaj ? c.pontaj.cost + c.pontaj.depl : 0;
+  FIN.data.forEach(c => { tF += c.facture; tM += c.mo + ptCost(c); tX += c.matTotal; });
   const tP = tF - tM - tX;
   let h = '<div class="summary-grid"><div class="summary"><div class="summary-label">Total facturé</div><div class="summary-value">' + fmtE(tF) + '</div></div>' +
     '<div class="summary"><div class="summary-label">Main-d\'œuvre</div><div class="summary-value">' + fmtE(tM) + '</div></div>' +
@@ -1885,7 +1907,7 @@ function aFinRender(list) {
     '<button class="btn btn-sm" style="background:var(--primary);color:var(--on-acc);border-radius:10px;font-size:13px;font-weight:800" onclick="finForm()"><i class="bi bi-plus-lg me-1"></i>Chantier</button></div>';
   if (!FIN.data.length) { $('a-fin').innerHTML = h + '<div class="empty"><i class="bi bi-cash-coin"></i><strong>Aucun chantier</strong><span>Ajoutez le premier avec le bouton ci-dessus.</span></div>'; return; }
   FIN.data.forEach(c => {
-    const op = !!FIN.open[c.id], pos = c.profit >= 0, cout = c.mo + c.matTotal;
+    const op = !!FIN.open[c.id], pos = c.profit >= 0, moTot = c.mo + ptCost(c), cout = moTot + c.matTotal;
     const marge = c.facture > 0 ? (c.profit / c.facture * 100).toFixed(1) + ' %' : '—';
     let bud;
     if (c.budget > 0) {
@@ -1899,8 +1921,8 @@ function aFinRender(list) {
     h += '<div class="fin-card"><div class="fin-head" onclick="finToggle(\'' + c.id + '\')"><i class="bi bi-chevron-' + (op ? 'down' : 'right') + '" style="color:var(--muted)"></i><div class="fin-name">' + esc(c.nom) + '</div>' +
       '<span class="fin-profit ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '') + fmtE(c.profit) + ' · ' + marge + '</span>' +
       '<div class="card-actions" onclick="event.stopPropagation()"><button class="icon-btn" title="Modifier" aria-label="Modifier" onclick="finForm(\'' + c.id + '\')"><i class="bi bi-pencil-square"></i></button><button class="icon-btn danger" title="Supprimer" aria-label="Supprimer" onclick="finDel(\'' + c.id + '\')"><i class="bi bi-trash3"></i></button></div></div>' +
-      '<div class="fin-grid"><div class="fin-box"><span>Valeur facturée</span><strong>' + fmtE(c.facture) + '</strong></div><div class="fin-box"><span>Main-d\'œuvre</span><strong>' + fmtE(c.mo) + '</strong></div>' +
-      '<div class="fin-box"><span>Matériaux (' + c.mats.length + ')</span><strong>' + fmtE(c.matTotal) + '</strong></div><div class="fin-box"><span>Profit</span><strong style="color:' + (pos ? 'var(--success)' : 'var(--danger)') + '">' + fmtE(c.profit) + '</strong></div></div>' + bud + sv;
+      '<div class="fin-grid"><div class="fin-box"><span>Valeur facturée</span><strong>' + fmtE(c.facture) + '</strong></div><div class="fin-box"><span>Main-d\'œuvre' + (c.pontaj ? ' (dont pointage)' : '') + '</span><strong>' + fmtE(moTot) + '</strong></div>' +
+      '<div class="fin-box"><span>Matériaux (' + c.mats.length + ')</span><strong>' + fmtE(c.matTotal) + '</strong></div><div class="fin-box"><span>Profit</span><strong style="color:' + (pos ? 'var(--success)' : 'var(--danger)') + '">' + fmtE(c.profit) + '</strong></div></div>' + finPontaj(c) + bud + sv;
     if (op) {
       if (c.suivi) {
         const s = c.suivi, line = i => '<div class="fin-mat-row"><div style="flex:1;min-width:0;word-break:break-word">' + esc(i.text) + (i.qte ? ' <b style="color:var(--acc)">× ' + esc(i.qte) + '</b>' : '') + '<div style="font-size:11px;color:var(--muted)">' + esc(i.autor) + ' · ' + esc(i.data) + '</div></div><span class="fin-pdf">' + esc(i.status) + '</span></div>';
@@ -1942,18 +1964,26 @@ function finAttach(matId) {
 }
 function finForm(id) {
   const c = id ? FIN.data.find(x => x.id === id) : {};
-  api('suiviList').then(list => Swal.fire({ title: id ? 'Modifier le chantier' : 'Nouveau chantier',
+  loading('Chargement…');
+  Promise.all([api('suiviList'), api('santierNames').catch(() => [])]).then(([list, sant]) => Swal.fire({ title: id ? 'Modifier le chantier' : 'Nouveau chantier',
     html: (() => {
       const lbl = (t, f) => '<div style="text-align:left;font-size:13px;font-weight:700;margin:' + (f ? '8px' : '14px') + ' 0 4px">' + t + '</div>';
       const num = (i, v) => '<input id="' + i + '" type="number" step="0.01" class="swal2-input" style="margin:0;width:100%" value="' + (v ? v : '') + '">';
       return lbl('Chantier Suivi lié (optionnel)', 1) + '<select id="fin-sv" class="swal2-select" style="margin:0;width:100%;display:flex"><option value="">— Aucun —</option>' + list.map(s => '<option value="' + esc(s.id) + '"' + (s.id === c.suiviId ? ' selected' : '') + '>' + esc(s.nume) + '</option>').join('') + '</select>' +
+        lbl('Chantier du pointage (heures des utilisateurs)') + '<select id="fin-st" class="swal2-select" style="margin:0;width:100%;display:flex"><option value="">— Aucun —</option>' +
+          (c.santier && !sant.some(n => n.toLowerCase() === String(c.santier).toLowerCase()) ? '<option selected>' + esc(c.santier) + '</option>' : '') +
+          sant.map(n => '<option' + (String(c.santier || '').toLowerCase() === n.toLowerCase() ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' +
+          '<div class="text-start small mt-1" style="color:var(--muted)">Les heures × tarif horaire, les km et le parking de tous ceux qui ont pointé à cette adresse sont ajoutés automatiquement.</div>' +
         lbl('Nom du chantier') + '<input id="fin-nom" class="swal2-input" style="margin:0;width:100%" value="' + esc(c.nom || '') + '">' +
-        lbl('Budget estimé (€)') + num('fin-bud', c.budget) + lbl('Valeur facturée (€)') + num('fin-fact', c.facture) + lbl('Coût main-d\'œuvre (€)') + num('fin-mo', c.mo);
+        lbl('Budget estimé (€)') + num('fin-bud', c.budget) + lbl('Valeur facturée (€)') + num('fin-fact', c.facture) +
+        lbl('Autres frais de main-d\'œuvre (€)') + num('fin-mo', c.mo) + '<div class="text-start small mt-1" style="color:var(--muted)">En plus du pointage (sous-traitant, prime…). Laissez vide sinon.</div>';
     })(),
     showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: 'var(--acc)',
-    didOpen: () => { const s = $('fin-sv'), n = $('fin-nom'); s.addEventListener('change', () => { if (s.value && !n.value.trim()) n.value = s.options[s.selectedIndex].text; }); },
+    didOpen: () => { const s = $('fin-sv'), t = $('fin-st'), n = $('fin-nom');
+      s.addEventListener('change', () => { if (s.value && !n.value.trim()) n.value = s.options[s.selectedIndex].text; });
+      t.addEventListener('change', () => { if (t.value && !n.value.trim()) n.value = t.value; }); },
     preConfirm: () => { const nom = $('fin-nom').value.trim(); if (!nom) { Swal.showValidationMessage('Saisissez un nom.'); return false; }
-      return { id: id || null, nom, suiviId: $('fin-sv').value, budget: $('fin-bud').value, facture: $('fin-fact').value, mo: $('fin-mo').value }; } })
+      return { id: id || null, nom, suiviId: $('fin-sv').value, santier: $('fin-st').value, budget: $('fin-bud').value, facture: $('fin-fact').value, mo: $('fin-mo').value }; } })
   ).then(r => { if (r && r.isConfirmed) finCall('saveFin', r.value); }).catch(errBox);
 }
 function finDel(id) { Swal.fire({ title: 'Supprimer ce chantier ?', text: 'Toutes ses factures de matériaux (et leurs PDF) seront supprimées.', icon: 'warning', showCancelButton: true, confirmButtonColor: 'var(--danger)', confirmButtonText: 'Oui, supprimer', cancelButtonText: 'Non' }).then(r => { if (r.isConfirmed) finCall('delFin', id); }); }
@@ -2063,7 +2093,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.13';
+const APP_VER = '1.14';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

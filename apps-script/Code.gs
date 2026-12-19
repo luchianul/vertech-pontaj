@@ -43,8 +43,8 @@ const SCHEMA = {
             cols: [['id', 'ID'], ['slug', 'Slug'], ['nume', 'Nom'], ['data', 'DataCreare'], ['bons', 'Bons'], ['modif', 'Modif'], ['autor', 'Autor']] },
   items:  { sheet: 'ChantiersItems', text: ['id', 'chId', 'slug', 'tip', 'text', 'status', 'data', 'autor', 'qte', 'modPar', 'modLe'],
             cols: [['id', 'ID'], ['chId', 'ChantierID'], ['slug', 'Slug'], ['tip', 'Tip'], ['text', 'Text'], ['status', 'Status'], ['data', 'Data'], ['autor', 'Autor'], ['qte', 'Qte'], ['modPar', 'ModifPar'], ['modLe', 'ModifLe']] },
-  fin:    { sheet: 'FinanteChantiers', text: ['id', 'nom', 'data', 'suiviId'],
-            cols: [['id', 'ID'], ['nom', 'Nom'], ['facture', 'Facture'], ['mo', 'MainOeuvre'], ['data', 'DataCreare'], ['budget', 'Budget'], ['suiviId', 'SuiviID']] },
+  fin:    { sheet: 'FinanteChantiers', text: ['id', 'nom', 'data', 'suiviId', 'santier'],
+            cols: [['id', 'ID'], ['nom', 'Nom'], ['facture', 'Facture'], ['mo', 'MainOeuvre'], ['data', 'DataCreare'], ['budget', 'Budget'], ['suiviId', 'SuiviID'], ['santier', 'SantierPontaj']] },
   finMat: { sheet: 'FinanteMateriaux', text: ['id', 'chId', 'desc', 'data', 'url'],
             cols: [['id', 'ID'], ['chId', 'ChantierID'], ['desc', 'Description'], ['montant', 'Montant'], ['data', 'Date'], ['url', 'PDF']] }
 };
@@ -197,7 +197,7 @@ function who_(token) {
 }
 
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
-const ADMIN_FN = ['getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
+const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'unmarkWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
@@ -339,8 +339,9 @@ function extMonth_(d, an) {
   else return -1;
   return y == an ? m - 1 : -1;
 }
-function extHours_(an, links) {
-  const cache = CacheService.getScriptCache(), key = 'ext_' + an;
+// jurnalul fiecărei aplicații externe pe un an: rânduri [data, strada, ore, km, parcare, tarifH, tarifKm]
+function extFetch_(an, links) {
+  const cache = CacheService.getScriptCache(), key = 'exti_' + an;
   const hit = cache.get(key); if (hit) return json_(hit, []);
   const list = links.map(l => ({ l: l, u: extUrl_(l) })).filter(x => x.u);
   if (!list.length) return [];
@@ -349,25 +350,48 @@ function extHours_(an, links) {
     resp = UrlFetchApp.fetchAll(list.map(x => ({ url: x.u, method: 'post', contentType: 'text/plain;charset=utf-8',
       payload: JSON.stringify({ fn: 'getAppData', args: [String(an)] }), muteHttpExceptions: true, followRedirects: true })));
   } catch (e) { resp = []; }
+  const nr = v => parseFloat(String(v === undefined || v === null ? '' : v).replace(',', '.')) || 0;
   const out = list.map((x, i) => {
-    const luni = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    let ok = false;
+    let ok = false; const rows = [];
     try {
       const j = JSON.parse(resp[i].getContentText());
       const d = j.data || j.result || j;
       const ist = (d && d.istoric) || [];
       if (Array.isArray(ist)) {
         ok = true;
-        ist.forEach(r => {
-          const m = extMonth_(r[1], an); if (m < 0) return;
-          luni[m] += parseFloat(String(r[5]).replace(',', '.')) || 0;
-        });
+        ist.forEach(r => { if (extMonth_(r[1], an) < 0) return; // doar rândurile din anul cerut (fără dubluri între ani)
+          rows.push([String(r[1] || ''), String(r[4] || ''), nr(r[5]), nr(r[6]), nr(r[9]), nr(r[10]), nr(r[11])]); });
       }
     } catch (e) { ok = false; }
-    return { nume: x.l.nume, extern: true, ok: ok, luni: luni.map(h => Math.round(h * 10) / 10) };
+    return { nume: x.l.nume, ok: ok, rows: rows };
   });
-  cache.put(key, JSON.stringify(out), 600);
+  try { cache.put(key, JSON.stringify(out), 600); } catch (e) {}
   return out;
+}
+function extHours_(an, links) {
+  return extFetch_(an, links).map(x => {
+    const luni = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    x.rows.forEach(r => { const m = extMonth_(r[0], an); if (m >= 0) luni[m] += r[2]; });
+    return { nume: x.nume, extern: true, ok: x.ok, luni: luni.map(h => Math.round(h * 10) / 10) };
+  });
+}
+// orele și costurile tuturor (interni + externi) pe un șantier din pontaje
+function santierCost_(key, interne, externe, names) {
+  const res = { ore: 0, cost: 0, depl: 0, zile: 0, useri: {} };
+  const add = (who, strada, ore, km, prk, tH, tK) => {
+    parseStrada_(strada, ore).forEach(x => {
+      if (santKey_(x.nume) !== key) return;
+      const f = ore > 0 ? (x.ore || 0) / ore : 1;          // la zilele cu mai multe adrese: km și parcarea se împart după ore
+      const o = x.ore || 0, c = o * tH, d = f * (km * tK + prk);
+      res.ore += o; res.cost += c; res.depl += d; res.zile++;
+      const u = res.useri[who] = res.useri[who] || { nume: who, ore: 0, cost: 0, depl: 0 };
+      u.ore += o; u.cost += c; u.depl += d;
+    });
+  };
+  interne.forEach(r => add(names[r.slug] || r.slug, r.strada, +r.ore || 0, +r.km || 0, +r.parcare || 0, +r.tH || 0, +r.tK || 0));
+  externe.forEach(e => e.rows.forEach(r => add(e.nume + ' (externe)', r[1], r[2], r[3], r[4], r[5], r[6])));
+  return { ore: r2_(res.ore), cost: r2_(res.cost), depl: r2_(res.depl), zile: res.zile,
+           useri: Object.keys(res.useri).map(k => ({ nume: k, ore: r2_(res.useri[k].ore), cost: r2_(res.useri[k].cost), depl: r2_(res.useri[k].depl) })).sort((a, b) => b.ore - a.ore) };
 }
 
 /* =====================================================================
@@ -590,14 +614,14 @@ const API = {
     if (!nume || !url) throw new Error('Veuillez renseigner le nom et le lien.');
     const l = all_('links');
     append_('links', { id: l.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, nume: safeTxt_(nume), url: url, data: today_(), api: String(api || '').trim() });
-    CacheService.getScriptCache().removeAll(['ext_' + new Date().getFullYear(), 'ext_' + (new Date().getFullYear() - 1)]);
+    CacheService.getScriptCache().removeAll(['exti_' + new Date().getFullYear(), 'exti_' + (new Date().getFullYear() - 1)]);
     return true;
   },
   editLink: function (id, nume, url, api) {
     const l = all_('links').find(x => x.id == id); if (!l) throw new Error('Lien introuvable.');
     if (!String(nume || '').trim() || !String(url || '').trim()) throw new Error('Veuillez renseigner le nom et le lien.');
     l.nume = safeTxt_(nume); l.url = String(url).trim(); if (api !== undefined) l.api = String(api || '').trim(); update_('links', l);
-    CacheService.getScriptCache().removeAll(['ext_' + new Date().getFullYear(), 'ext_' + (new Date().getFullYear() - 1)]);
+    CacheService.getScriptCache().removeAll(['exti_' + new Date().getFullYear(), 'exti_' + (new Date().getFullYear() - 1)]);
     return true;
   },
   delLink: function (id) { remove_('links', x => x.id == id); return true; },
@@ -658,19 +682,36 @@ const API = {
   getFinante: function () {
     const sv = {}; API.getSuivi('__admin').forEach(c => sv[c.id] = c);
     const mats = all_('finMat');
-    return all_('fin').map(r => {
+    const fins = all_('fin');
+    const need = fins.some(r => r.santier);
+    const names = {}; users_().forEach(u => names[u.slug] = u.nume);
+    const jurnal = need ? all_('jurnal') : [];
+    const y = new Date().getFullYear();
+    const externe = need ? [].concat(extFetch_(y, all_('links')), extFetch_(y - 1, all_('links'))) : [];
+    return fins.map(r => {
+      const pt = r.santier ? santierCost_(santKey_(r.santier), jurnal, externe, names) : null;
       const m = mats.filter(x => x.chId === r.id).map(x => ({ id: x.id, chId: x.chId, desc: x.desc, montant: +x.montant || 0, data: x.data, url: x.url }));
       const matTotal = r2_(m.reduce((a, x) => a + x.montant, 0));
       const s = r.suiviId ? sv[r.suiviId] : null;
+      const ptTot = pt ? pt.cost + pt.depl : 0;
       return { id: r.id, nom: r.nom, facture: +r.facture || 0, mo: +r.mo || 0, data: r.data, budget: +r.budget || 0, suiviId: r.suiviId, mats: m, matTotal: matTotal,
-               profit: r2_((+r.facture || 0) - (+r.mo || 0) - matTotal),
+               santier: r.santier || '', pontaj: pt,
+               profit: r2_((+r.facture || 0) - (+r.mo || 0) - ptTot - matTotal),
                suivi: s ? { nume: s.nume, bons: s.bons, materiel: s.items.filter(x => x.tip === 'materiel'), suppl: s.items.filter(x => x.tip === 'suppl') } : null };
     }).reverse();
   },
   suiviList: function () { return API.getSuivi('__admin').map(c => ({ id: c.id, nume: c.nume })); },
+  santierNames: function () {
+    const seen = {}, hid = hiddenSant_(), y = new Date().getFullYear();
+    const add = (n, d) => { const k = santKey_(n); if (!k || hid.indexOf(k) !== -1) return;
+      if (!seen[k]) seen[k] = { nume: String(n).trim(), d: d || '' }; else if (d > seen[k].d) seen[k].d = d; }; // numele rămâne cel din pontajele interne
+    all_('jurnal').forEach(r => parseStrada_(r.strada, +r.ore || 0).forEach(x => add(x.nume, r.data)));
+    [].concat(extFetch_(y, all_('links')), extFetch_(y - 1, all_('links'))).forEach(e => e.rows.forEach(r => parseStrada_(r[1], r[2]).forEach(x => add(x.nume, r[0]))));
+    return Object.keys(seen).map(k => seen[k]).sort((a, b) => String(b.d).localeCompare(String(a.d))).map(x => x.nume);
+  },
   saveFin: function (o) {
     const nom = String(o.nom || '').trim(); if (!nom) throw new Error('Le nom du chantier est vide.');
-    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || '') };
+    const v = { nom: safeTxt_(nom), facture: +o.facture || 0, mo: +o.mo || 0, budget: +o.budget || 0, suiviId: String(o.suiviId || ''), santier: String(o.santier || '').trim() };
     if (o.id) {
       const f = all_('fin').find(x => x.id === o.id); if (!f) throw new Error('Chantier introuvable.');
       Object.keys(v).forEach(k => f[k] = v[k]); update_('fin', f);
