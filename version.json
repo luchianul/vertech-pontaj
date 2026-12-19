@@ -1,5 +1,5 @@
 {
-  "v": "1.22",
+  "v": "1.23",
   "data": "2026-12-19",
-  "note": "Présences : heures des employés, absences (8 h × tarif = perte), congé / maladie, calendrier par employé. Cartes sur l'Accueil du téléphone."
+  "note": "Présences : les absences comptent dès le premier jour pointé (même si le compte a été créé après)."
 }

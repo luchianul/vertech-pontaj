@@ -1949,7 +1949,8 @@ function presLabel(p) {
 function presDayType(u, ds, today_, fer) {
   const [y, m, d] = ds.split('-').map(Number), wd = new Date(y, m - 1, d).getDay();
   if ((u.zile[ds] || 0) > 0) return 'w';
-  if (wd === 0 || wd === 6 || fer.includes(ds) || ds >= today_ || (u.data && ds < u.data)) return 'f';
+  if (u._start === undefined) { const k = Object.keys(u.zile).filter(x => u.zile[x] > 0).sort()[0] || ''; u._start = k && (!u.data || k < u.data) ? k : (u.data || ''); }
+  if (wd === 0 || wd === 6 || fer.includes(ds) || ds >= today_ || (u._start && ds < u._start)) return 'f';
   return u.marks[ds] || 'a';
 }
 function presCalc(range) {
@@ -2366,7 +2367,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.22';
+const APP_VER = '1.23';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
