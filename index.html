@@ -1918,6 +1918,7 @@ function mUser(id) {
   mOpen(h);
 }
 /* ---- prezență și absențe (angajați) ---- */
+const PRES_START = LIVE ? '2027-01-01' : '2026-09-01'; // absențele se numără de la această dată
 const PR = { per: 'm', month: null, sel: null };
 const eur0 = n => Math.round(+n || 0).toLocaleString('fr-BE') + ' €';
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -1950,7 +1951,7 @@ function presDayType(u, ds, today_, fer) {
   const [y, m, d] = ds.split('-').map(Number), wd = new Date(y, m - 1, d).getDay();
   if ((u.zile[ds] || 0) > 0) return 'w';
   if (u._start === undefined) { const k = Object.keys(u.zile).filter(x => u.zile[x] > 0).sort()[0] || ''; u._start = k && (!u.data || k < u.data) ? k : (u.data || ''); }
-  if (wd === 0 || wd === 6 || fer.includes(ds) || ds >= today_ || (u._start && ds < u._start)) return 'f';
+  if (wd === 0 || wd === 6 || fer.includes(ds) || ds >= today_ || ds < PRES_START || (u._start && ds < u._start)) return 'f';
   return u.marks[ds] || 'a';
 }
 function presCalc(range) {
@@ -2367,7 +2368,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.23';
+const APP_VER = '1.24';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

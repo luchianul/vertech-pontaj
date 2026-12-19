@@ -1,5 +1,5 @@
 {
-  "v": "1.23",
+  "v": "1.24",
   "data": "2026-12-19",
-  "note": "Présences : les absences comptent dès le premier jour pointé (même si le compte a été créé après)."
+  "note": "Présences : les absences sont comptées à partir du 1er janvier 2027."
 }
