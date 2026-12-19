@@ -219,9 +219,18 @@ function dispatch_(fn, args, token) {
 /* =====================================================================
    PUNCTE DE INTRARE WEB
    ===================================================================== */
-function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, app: 'VerTech Pontaj API', time: now_() }))
-    .setMimeType(ContentService.MimeType.JSON);
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  let out = { ok: true, app: 'VerTech Pontaj API', time: now_() };
+  // contorul pentru aplicațiile externe (cifra roșie Suivi): ?api=compteurs&u=<codul din link>
+  if (p.api === 'compteurs') {
+    try {
+      const who = who_(p.u);
+      if (!who.admin && !tabOk_(who.slug, 'suivi')) throw new Error('Accès interdit.');
+      out = API.suiviCount();
+    } catch (err) { out = { error: (err && err.message) || String(err), materiel: 0 }; }
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e) {
   let out;

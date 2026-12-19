@@ -1890,7 +1890,8 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTAL
 function installHide() { $('u-install').classList.remove('on'); try { localStorage.setItem('vertech_install_hide', '1'); } catch (e) {} }
 function installOffer() {
   let hidden = false; try { hidden = localStorage.getItem('vertech_install_hide') === '1'; } catch (e) {}
-  $('u-install').classList.toggle('on', LIVE && !SHELL_VER && !isStandalone() && !hidden);
+  const inFrame = (() => { try { return window.top !== window.self; } catch (e) { return true; } })();
+  $('u-install').classList.toggle('on', LIVE && !SHELL_VER && !isStandalone() && !hidden && !inFrame);
 }
 function openInApp() {
   const t = SESSION.kind === 'user' ? SESSION.token : '';
