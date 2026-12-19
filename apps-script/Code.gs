@@ -197,7 +197,7 @@ function who_(token) {
 }
 
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
-const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
+const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti', 'getSemaine',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'unmarkWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
@@ -340,6 +340,13 @@ function extMonth_(d, an) {
   return y == an ? m - 1 : -1;
 }
 // jurnalul fiecărei aplicații externe pe un an: rânduri [data, strada, ore, km, parcare, tarifH, tarifKm]
+function extDate_(d) {
+  d = String(d || '').trim(); let x = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  const p = n => ('0' + n).slice(-2);
+  if (x) return x[1] + '-' + p(x[2]) + '-' + p(x[3]);
+  if ((x = d.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/))) return x[3] + '-' + p(x[2]) + '-' + p(x[1]);
+  return '';
+}
 function extFetch_(an, links) {
   const cache = CacheService.getScriptCache(), key = 'exti2_' + an;
   const hit = cache.get(key); if (hit) return json_(hit, []);
@@ -617,6 +624,29 @@ const API = {
       jurnal.forEach(r => { if (r.slug === u.slug && String(r.data).substring(0, 4) == an) luni[+String(r.data).substring(5, 7) - 1] += +r.ore || 0; });
       return { nume: u.nume, esteAdmin: u.rol === 'admin', luni: luni.map(h => Math.round(h * 10) / 10) };
     }).concat(extHours_(an, all_('links')));
+  },
+
+  // săptămâna curentă pentru ecranul de telefon: orele fiecăruia, externii, facturile neplătite
+  getSemaine: function () {
+    const W = isoWeek_(today_()), same = ds => { const x = isoWeek_(ds); return x.an === W.an && x.sapt === W.sapt; };
+    const jurnal = all_('jurnal').filter(r => same(String(r.data)));
+    const us = users_().filter(u => u.rol !== 'colab');
+    const users = us.map(u => { const L = jurnal.filter(r => r.slug === u.slug); return { slug: u.slug, h: Math.round(L.reduce((s, r) => s + (+r.ore || 0), 0) * 100) / 100, d: L.length }; });
+    const neplatite = all_('facturi').filter(f => String(f.status || 'Neplatit') !== 'Platit').map(f => { const u = us.find(x => x.slug === f.slug); return { slug: f.slug, nume: u ? u.nume : f.slug, numar: f.numar }; });
+    const links = all_('links');
+    let ext = [];
+    try {
+      const yrs = [W.an]; if (W.sapt === 1) yrs.push(W.an - 1); else if (W.sapt >= 52) yrs.push(W.an + 1);
+      const acc = {};
+      yrs.forEach(an => extFetch_(an, links).forEach(x => {
+        const o = acc[x.nume] = acc[x.nume] || { nume: x.nume, ok: x.ok, days: [] };
+        x.rows.forEach(r => { const ds = extDate_(r[0]); if (ds && same(ds)) o.days.push([ds, r[1], r[2]]); });
+      }));
+      ext = Object.values(acc).map(o => { const l = links.find(k => k.nume === o.nume);
+        o.days.sort((a, b) => a[0] < b[0] ? -1 : 1);
+        return { id: l ? l.id : '', nume: o.nume, ok: o.ok, days: o.days, h: Math.round(o.days.reduce((s, d) => s + d[2], 0) * 100) / 100, d: o.days.length }; });
+    } catch (e) { ext = []; }
+    return { an: W.an, sapt: W.sapt, users: users, ext: ext, neplatite: neplatite };
   },
 
   /* ---- linkuri externe ---- */

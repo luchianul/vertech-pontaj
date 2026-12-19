@@ -359,6 +359,34 @@ body.live .proto-bar{display:none}
 #A .fin-bar div{height:100%;border-radius:99px}
 #A .fin-pdf{display:inline-flex;align-items:center;gap:4px;background:var(--acc-soft);color:var(--acc);border-radius:8px;font-size:11px;font-weight:700;padding:3px 8px;text-decoration:none;border:0}
 #A .mobile-nav{display:none}
+#A .mob{display:none}
+#A .mrow{display:flex;align-items:center;gap:11px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:11px 12px;margin-bottom:8px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+#A .mrow:active{background:var(--chip)}
+#A .mrow .mav{width:36px;height:36px;border-radius:11px;background:var(--primary-soft);color:var(--primary);font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+#A .mrow .mav.ex{background:var(--warn-soft);color:var(--warn-ink)}
+#A .mrow .mnm{font-size:15px;font-weight:700;line-height:1.25}
+#A .mrow .mmt{font-size:13px;color:var(--muted)}
+#A .mrow .mdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:var(--line2)}
+#A .mrow .mdot.on{background:var(--success)}
+#A .mrow.off{opacity:.55}
+#A .mtag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;background:var(--warn-soft);color:var(--warn-ink);margin-left:5px;vertical-align:2px}
+#A .mlb{font-size:13px;font-weight:800;color:var(--muted);margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+#A .mchips{display:flex;gap:8px}
+#A .mchip{flex:1;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 4px;text-align:center;font:inherit;color:var(--ink)}
+#A .mchip b{display:block;font-size:20px;font-weight:800}
+#A .mchip span{font-size:11px;color:var(--muted);font-weight:700}
+#A .mchip.w{border-color:var(--warn-ink)}#A .mchip.w b{color:var(--warn-ink)}
+#msh{position:fixed;inset:0;z-index:2000;display:none}
+#msh .bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+#msh .pn{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .22s}
+#msh.op .pn{transform:none}
+#msh .hd{width:38px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 12px}
+#msh .t{font-size:17px;font-weight:800}#msh .s{font-size:13px;color:var(--muted);margin-bottom:6px}
+#msh .it{display:flex;gap:12px;align-items:center;width:100%;padding:13px 2px;border:0;border-bottom:1px solid var(--line);background:none;font-size:15px;color:var(--ink);text-align:left;font-family:inherit}
+#msh .it i{font-size:18px;color:var(--muted);width:20px}
+#msh .it.red,#msh .it.red i{color:var(--danger)}
+#msh .day{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#msh .bk{background:none;border:0;color:var(--primary);font-weight:700;font-size:14px;padding:0 0 10px;display:flex;gap:6px;align-items:center}
 @media(max-width:900px){#A .sidebar{width:210px}#A .main{margin-left:210px}#A .page{padding:22px 18px 40px}#A .topbar{padding:0 18px}#A .users-grid{grid-template-columns:minmax(0,1fr)}#A .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){
   #A .sidebar{display:none}#A .main{margin-left:0;padding-bottom:70px}
@@ -371,6 +399,7 @@ body.live .proto-bar{display:none}
   #A .mobile-nav button{border:0;background:none;color:var(--muted);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;position:relative}
   #A .mobile-nav i{font-size:19px}#A .mobile-nav button.active{color:var(--primary)}
   #A .mobile-nav .nav-badge{position:absolute;top:0;right:8px;margin:0;min-width:16px;height:16px;font-size:10px;padding:0 4px}
+  #A .mob{display:block}#A .desk{display:none!important}
 }
 </style>
 <section id="A" class="app">
@@ -398,6 +427,8 @@ body.live .proto-bar{display:none}
     <div class="page">
 
       <section id="a-view-home" class="view active">
+        <div class="mob" id="a-mh"></div>
+        <div class="desk">
         <div class="hero">
           <div><div class="eyebrow">Tableau de bord administrateur</div><h2>Bienvenue</h2><p>Gérez rapidement les utilisateurs et leurs pointages.</p></div>
           <div class="hero-icon"><i class="bi bi-buildings"></i></div>
@@ -412,10 +443,12 @@ body.live .proto-bar{display:none}
         <div class="section-head"><h3>Utilisateurs</h3><span>Cliquez sur une carte pour consulter le journal</span></div><div id="a-h-users" class="users-grid"></div>
         <div id="a-h-colabs" style="display:none"></div>
         <div class="section-head"><h3>Liens externes</h3><span>Cliquez sur une carte pour ouvrir</span></div><div id="a-h-links" class="users-grid"></div>
+        </div>
       </section>
 
       <section id="a-view-users" class="view">
-        <div class="section-head" style="margin-top:0">
+        <div class="mob" id="a-mu"></div>
+        <div class="section-head desk" style="margin-top:0">
           <div><h3>Tous les utilisateurs</h3><span id="a-ucount"></span></div>
           <button class="btn btn-sm" style="background:var(--primary);color:var(--on-acc);border-radius:10px;font-size:13px;font-weight:800" onclick="aAddUser()"><i class="bi bi-plus-lg me-1"></i>Ajouter un utilisateur</button>
         </div>
@@ -424,9 +457,11 @@ body.live .proto-bar{display:none}
           <select id="a-chart-an" class="select-clean" onchange="aChart()" aria-label="Année"><option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option></select>
         </div>
         <div style="background:var(--card);border:1px solid var(--border);border-radius:19px;padding:16px;box-shadow:var(--shadow);height:340px;margin-bottom:15px"><canvas id="a-chart"></canvas></div>
+        <div class="desk">
         <div class="section-head" style="margin-top:0"><h3>Administrateurs</h3></div><div id="a-u-admins" class="users-grid"></div>
         <div class="section-head"><h3>Utilisateurs</h3></div><div id="a-u-users" class="users-grid"></div>
         <div class="section-head"><h3>Collaborateurs</h3></div><div id="a-u-colabs" class="users-grid"></div>
+        </div>
       </section>
 
       <section id="a-view-journal" class="view">
@@ -489,11 +524,12 @@ body.live .proto-bar{display:none}
 
   <div class="mobile-nav">
     <button class="active" data-view="home" onclick="aTab('home')"><i class="bi bi-house-door-fill"></i>Accueil</button>
-    <button data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i>Utilisateurs</button>
+    <button data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i>Équipe</button>
     <button data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i>Suivi<span class="nav-badge" data-badge="suivi"></span></button>
     <button data-view="linkuri" onclick="aTab('linkuri')"><i class="bi bi-link-45deg"></i>Liens</button>
-    <button data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i>Pointage</button>
+    <button data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i>Moi</button>
   </div>
+  <div id="msh"><div class="bg" onclick="mClose()"></div><div class="pn" id="msh-pn"></div></div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -646,8 +682,8 @@ function seedDB() {
     tarife: { jesus: { tH: 35, tK: 0.45 }, jon: { tH: 30, tK: 0.45 }, loic: { tH: 30, tK: 0.45 } },
     taburi: { loic: { stats: true, facturi: false, santiere: true, suivi: true } },
     links: [
-      { id: 1, nume: 'Gabi – pointage', url: 'https://example.com/gabi', data: '2026-09-30' },
-      { id: 2, nume: 'Ioan – pointage', url: 'https://example.com/ioan', data: '2026-09-30' }
+      { id: 1, nume: 'Gabriel (eTime)', url: 'https://example.com/gabi', data: '2026-09-30', api: 'https://script.google.com/macros/s/demoG/exec' },
+      { id: 2, nume: 'Ioan', url: 'https://example.com/ioan', data: '2026-09-30', api: 'https://script.google.com/macros/s/demoI/exec' }
     ],
     chantiers: [], items: [], fin: [], finMat: []
   };
@@ -917,6 +953,15 @@ const S = {
     });
   },
 
+  getSemaine() {
+    const t = today(), W = isoWeek(t), same = ds => { const x = isoWeek(ds); return x.an === W.an && x.sapt === W.sapt; };
+    const users = DB.users.filter(u => u.rol !== 'colab').map(u => { const L = (DB.jurnal[u.slug] || []).filter(r => same(r.data)); return { slug: u.slug, h: r2(L.reduce((s, r) => s + (+r.ore || 0), 0)), d: L.length }; });
+    const neplatite = [];
+    Object.keys(DB.facturi).forEach(slug => (DB.facturi[slug] || []).forEach(f => { if (f.status !== 'Platit') neplatite.push({ slug, nume: (DB.users.find(u => u.slug === slug) || {}).nume || slug, numar: f.numar }); }));
+    const ext = DB.links.filter(l => l.api).map((l, i) => { const days = i ? [['2026-12-14', 'Station 14 Namur', 9], ['2026-12-15', 'Rue Station 14', 9]] : [['2026-12-14', 'Rue de la Station 14', 8], ['2026-12-15', 'Rue de la Station 14', 7.5], ['2026-12-16', 'Av. des Tilleuls 9', 7.5], ['2026-12-17', 'Av. des Tilleuls 9', 8]];
+      return { id: l.id, nume: l.nume, ok: true, days, h: days.reduce((s, d) => s + d[2], 0), d: days.length }; });
+    return { an: W.an, sapt: W.sapt, users, ext, neplatite };
+  },
   /* ---- linkuri externe ---- */
   listLinks() { return DB.links; },
   addLink(nume, url) {
@@ -1084,7 +1129,7 @@ function openUser(slug) {
     if (started) return;
     started = true;
     showApp('U');
-    $('u-back').style.display = (u.rol === 'admin' && ADMIN_OK) ? '' : 'none';
+    $('u-back').style.display = ADMIN_OK ? '' : 'none';
     const colab = u.rol === 'colab';
     $('u-fab').style.display = colab ? 'none' : '';
     $('u-nav').style.display = colab ? 'none' : '';
@@ -1093,7 +1138,7 @@ function openUser(slug) {
     document.querySelectorAll('#u-nav .nav-item').forEach(b => { if (b.dataset.tab !== 'pontaje') b.style.display = 'none'; });
     if (colab) { uSwitch('suivi'); $('u-title').innerText = 'Suivi chantiers'; return; }
     uTabs();
-    installOffer();
+    if (!ADMIN_OK) installOffer();
     uSwitch('pontaje');
     uLoad();
     uCheckSuivi();
@@ -1576,7 +1621,7 @@ function aLogin() {
 }
 function openAdmin() {
   if (!ADMIN_OK) return aLogin();
-  showApp('A'); aTab('home'); aUsers(); aLinks(); aBadge();
+  showApp('A'); aTab('home'); aUsers(); aLinks(); aBadge(); mWeek();
   TIMER = setInterval(aBadge, 60000);
 }
 function aTab(view) {
@@ -1585,6 +1630,8 @@ function aTab(view) {
   const t = $('a-view-' + view); if (t) t.classList.add('active');
   document.querySelectorAll('#A .nav-btn[data-view],#A .mobile-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   $('a-title').innerText = { home: 'Accueil', users: 'Utilisateurs', journal: 'Journal utilisateur', linkuri: 'Liens externes', suivi: 'Suivi chantiers', santiere: 'Chantiers', finante: 'Contrôle financier' }[view] || 'Administration';
+  if (view === 'users' && innerWidth <= 700) $('a-title').innerText = 'Équipe';
+  if (view === 'home') mWeek();
   if (view === 'linkuri') aLinks();
   if (view === 'users') aChart();
   if (view === 'suivi') SV.load('a');
@@ -1599,7 +1646,7 @@ function aLogout() {
 function aMine() { const a = AD.users.find(u => u.esteAdmin && u.activ); if (!a) return Swal.fire({ icon: 'info', title: 'Aucun compte administrateur', text: 'Ajoutez un utilisateur de type « Mon compte ».' }); openUser(a.slug); }
 function aBadge() {
   api('suiviCount').then(c => {
-    const n = c.materiel || 0; $('a-m-cmd').innerText = n;
+    const n = c.materiel || 0; $('a-m-cmd').innerText = n; AD.cmd = n; mRender();
     document.querySelectorAll('#A [data-badge="suivi"]').forEach(b => { b.innerText = n; b.style.display = n ? 'flex' : 'none'; b.title = n + ' matériel à commander'; });
   }).catch(() => {});
 }
@@ -1641,6 +1688,7 @@ function aRenderUsers(list) {
   $('a-h-admins').innerHTML = $('a-u-admins').innerHTML = hA;
   $('a-h-users').innerHTML = $('a-u-users').innerHTML = hU;
   $('a-h-colabs').innerHTML = $('a-u-colabs').innerHTML = hC;
+  mRender();
 }
 function copyText(txt, okMsg) {
   const manual = () => Swal.fire({ title: 'Copier manuellement', input: 'textarea', inputValue: txt, confirmButtonColor: 'var(--acc)' });
@@ -1765,6 +1813,88 @@ function aJournalFilter() {
   }).join('') : '<div class="empty"><i class="bi bi-journal-x"></i><strong>Aucun enregistrement trouvé</strong><span>Aucune donnée pour le filtre sélectionné.</span></div>';
 }
 
+
+/* ---- telefon: Acasă și Echipă aerisite + meniul de jos ---- */
+function mWeek() { cached('semaine', 'getSemaine', [], w => { AD.week = w; mRender(); }).catch(() => {}); }
+const mh = h => (Math.round((+h || 0) * 10) / 10).toString().replace('.', ',') + ' h';
+function mMeta(w) { return w && w.h ? mh(w.h) + ' · ' + w.d + (w.d > 1 ? ' jours' : ' jour') : 'rien cette semaine'; }
+function mUserRow(u, withWeek) {
+  const w = (AD.week && AD.week.users || []).find(x => x.slug === u.slug);
+  const col = u.rol === 'colab';
+  const meta = !u.activ ? 'désactivé' : col ? 'Suivi chantiers uniquement' : withWeek ? mMeta(w) : (u.esteAdmin ? 'mon compte' : 'utilisateur');
+  return '<button class="mrow' + (u.activ ? '' : ' off') + '" onclick="mUser(' + u.id + ')"><div class="mav">' + esc(u.nume.charAt(0).toUpperCase()) + '</div><div style="flex:1;min-width:0"><div class="mnm">' + esc(u.nume) +
+    (col ? '<span class="mtag" style="background:var(--chip);color:var(--muted)">collab.</span>' : '') + '</div><div class="mmt">' + meta + '</div></div>' +
+    (withWeek ? '<span class="mdot' + (w && w.h ? ' on' : '') + '"></span>' : '') + '<i class="bi bi-chevron-right" style="color:var(--muted)"></i></button>';
+}
+const mHasApi = l => /^https:\/\/script\.google\.com\/.+\/exec/.test(String(l.api || l.url || '').trim());
+function mExtW(l) { return (AD.week && AD.week.ext || []).find(x => x.id === l.id || x.nume === l.nume); }
+function mLinkRow(l) {
+  const w = mExtW(l), meta = !mHasApi(l) ? 'lien simple' : !AD.week ? '…' : w && !w.ok ? 'indisponible' : mMeta(w);
+  return '<button class="mrow" onclick="mLink(' + l.id + ')"><div class="mav ex">' + esc(l.nume.charAt(0).toUpperCase()) + '</div><div style="flex:1;min-width:0"><div class="mnm">' + esc(l.nume) + '<span class="mtag">externe</span></div><div class="mmt">' + meta + '</div></div>' +
+    '<span class="mdot' + (w && w.h ? ' on' : '') + '"></span><i class="bi bi-chevron-right" style="color:var(--muted)"></i></button>';
+}
+const mGo = (ic, t, fn, col) => '<button class="mrow" onclick="' + fn + '"><i class="bi bi-' + ic + '" style="font-size:19px;color:' + (col || 'var(--primary)') + '"></i><div style="flex:1" class="mnm">' + t + '</div><i class="bi bi-chevron-right" style="color:var(--muted)"></i></button>';
+function mRender() {
+  if (!$('a-mh')) return;
+  const us = AD.users.filter(u => !u.esteAdmin && u.rol !== 'colab'), act = us.filter(u => u.activ), wk = AD.week || {};
+  const tot = (wk.users || []).filter(x => act.some(u => u.slug === x.slug)).reduce((s, x) => s + x.h, 0) + (wk.ext || []).reduce((s, x) => s + (x.h || 0), 0);
+  const np = wk.neplatite || [], cmd = AD.cmd || 0;
+  let h = '<div class="mchips"><div class="mchip"><b>' + (AD.week ? mh(tot).replace(' h', '') : '…') + '</b><span>heures sem. ' + (wk.sapt || '') + '</span></div>' +
+    '<button class="mchip' + (cmd ? ' w' : '') + '" onclick="aTab(\'suivi\')"><b>' + cmd + '</b><span>à commander</span></button>' +
+    '<div class="mchip' + (np.length ? ' w' : '') + '"><b>' + np.length + '</b><span>non payée' + (np.length > 1 ? 's' : '') + '</span></div></div>';
+  h += '<div class="mlb">Cette semaine · utilisateurs</div>' + (act.length ? act.map(u => mUserRow(u, true)).join('') : '<div class="mmt" style="padding:6px 4px;color:var(--muted)">Aucun utilisateur.</div>');
+  if (AD.links.length) h += '<div class="mlb">Externes</div>' + AD.links.map(mLinkRow).join('');
+  let look = '';
+  if (cmd) look += mGo('box-seam', cmd + ' matériel' + (cmd > 1 ? 's' : '') + ' à commander', "aTab('suivi')", 'var(--warn-ink)');
+  np.forEach(f => { const u = AD.users.find(x => x.slug === f.slug); look += mGo('receipt', esc(f.nume) + ' · ' + esc(f.numar) + ' non payée', u ? 'mUser(' + u.id + ')' : '', 'var(--warn-ink)'); });
+  look += mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
+  h += '<div class="mlb">À regarder</div>' + look;
+  $('a-mh').innerHTML = h;
+  const ad = AD.users.filter(u => u.esteAdmin), co = AD.users.filter(u => u.rol === 'colab');
+  let e = '<div class="mlb" style="margin-top:0"><span>' + AD.users.length + ' comptes</span><button class="btn btn-sm" style="background:var(--primary);color:var(--on-acc);border-radius:10px;font-weight:800" onclick="aAddUser()"><i class="bi bi-plus-lg me-1"></i>Ajouter</button></div>';
+  if (ad.length) e += '<div class="mlb">Mon compte</div>' + ad.map(u => mUserRow(u)).join('');
+  e += '<div class="mlb">Utilisateurs (' + us.length + ')</div>' + us.map(u => mUserRow(u, true)).join('');
+  if (co.length) e += '<div class="mlb">Collaborateurs (' + co.length + ')</div>' + co.map(u => mUserRow(u)).join('');
+  if (AD.links.length) e += '<div class="mlb"><span>Externes (' + AD.links.length + ')</span><button class="btn btn-sm" style="color:var(--primary);font-weight:800" onclick="aTab(\'linkuri\')">Gérer</button></div>' + AD.links.map(mLinkRow).join('');
+  e += '<div class="mlb">Activité</div>';
+  $('a-mu').innerHTML = e;
+}
+function mOpen(html) {
+  $('msh-pn').innerHTML = '<div class="hd"></div>' + html;
+  const s = $('msh'); s.style.display = 'block'; requestAnimationFrame(() => s.classList.add('op'));
+}
+function mClose() { const s = $('msh'); s.classList.remove('op'); setTimeout(() => { s.style.display = 'none'; }, 220); }
+const mIt = (ic, t, fn, red) => '<button class="it' + (red ? ' red' : '') + '" onclick="mClose();' + fn + '"><i class="bi bi-' + ic + '"></i>' + t + '</button>';
+function mUser(id) {
+  const u = AD.users.find(x => x.id === id); if (!u) return;
+  const s = "'" + esc(u.slug) + "'", w = (AD.week && AD.week.users || []).find(x => x.slug === u.slug);
+  let h = '<div class="t">' + esc(u.nume) + '</div><div class="s">' + (u.esteAdmin ? 'Mon compte' : u.rol === 'colab' ? 'Collaborateur · Suivi uniquement' : 'Utilisateur') + (u.activ ? '' : ' · désactivé') + (w && w.h ? ' · ' + mh(w.h) + ' cette semaine' : '') + '</div>';
+  if (u.esteAdmin) h += mIt('pencil-square', 'Ouvrir mon pointage', 'aMine()') + mIt('currency-euro', 'Tarifs', 'aTarife(' + s + ')');
+  else if (u.rol !== 'colab') h += mIt('eye', 'Voir le journal', 'aJournal(' + s + ')') + mIt('pencil-square', 'Modifier son pointage', 'openUser(' + s + ')') +
+    mIt('currency-euro', 'Tarifs', 'aTarife(' + s + ')') + mIt('ui-checks', 'Onglets visibles', 'aTaburi(' + s + ')');
+  h += mIt('clipboard', 'Copier le lien', 'aCopy(' + u.id + ')') + mIt('arrow-repeat', 'Nouveau lien', 'aRegen(' + u.id + ')');
+  if (!u.activ) h += mIt('person-check', 'Réactiver', 'aReact(' + u.id + ')');
+  else if (!u.esteAdmin) h += mIt('slash-circle', 'Désactiver', 'aDeact(' + u.id + ')', 1);
+  h += mIt('trash3', 'Supprimer définitivement', 'aDelUser(' + u.id + ')', 1);
+  mOpen(h);
+}
+function mLink(id) {
+  const l = AD.links.find(x => x.id === id); if (!l) return;
+  const w = mExtW(l);
+  let h = '<div class="t">' + esc(l.nume) + '</div><div class="s">Externe' + (w && w.h ? ' · ' + mh(w.h) + ' cette semaine' : '') + '</div>';
+  if (mHasApi(l)) h += '<button class="it" onclick="mLinkWeek(' + l.id + ')"><i class="bi bi-eye"></i>Voir le pointage de la semaine</button>';
+  h += mIt('window', 'Ouvrir son application', 'aLinkOpen(' + l.id + ')') +
+    '<a class="it" href="' + esc(l.url) + '" target="_blank" rel="noopener" onclick="mClose()"><i class="bi bi-box-arrow-up-right"></i>Ouvrir à part</a>' +
+    mIt('pencil-square', 'Modifier le lien', 'aLinkEdit(' + l.id + ')') + mIt('trash3', 'Retirer de la liste', 'aLinkDel(' + l.id + ')', 1);
+  mOpen(h);
+}
+function mLinkWeek(id) {
+  const l = AD.links.find(x => x.id === id), w = mExtW(l) || {};
+  const days = (w.days || []).map(d => '<div class="day"><div style="flex:1;min-width:0"><div class="mnm" style="font-size:14px;font-weight:700">' + (/^\d{4}-\d\d-\d\d$/.test(d[0]) ? jour(d[0]) + ' ' + d[0].slice(8) + '/' + d[0].slice(5, 7) : esc(d[0])) + '</div><div class="s" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (esc(d[1]) || '—') + '</div></div><b>' + mh(d[2]) + '</b></div>').join('');
+  mOpen('<button class="bk" onclick="mLink(' + id + ')"><i class="bi bi-arrow-left"></i>' + esc(l.nume) + '</button><div class="t">Pointage · semaine ' + ((AD.week && AD.week.sapt) || '') + '</div><div class="s">Lecture seule · données de son application</div>' +
+    (w.ok === false ? '<div class="s" style="padding:14px 0">Son application ne répond pas pour le moment.</div>' : days || '<div class="s" style="padding:14px 0">Aucun jour cette semaine.</div>'));
+}
+
 /* ---- linkuri externe ---- */
 function aLinks() { cached('links', 'listLinks', [], aRenderLinks).catch(errBox); }
 function aRenderLinks(list) {
@@ -1778,6 +1908,7 @@ function aRenderLinks(list) {
       '<button class="icon-btn danger" title="Supprimer" aria-label="Supprimer" onclick="aLinkDel(' + l.id + ')"><i class="bi bi-trash3"></i></button></div></div></div>').join('')
     : '<div class="empty" style="grid-column:1/-1"><i class="bi bi-link-45deg"></i><strong>Aucun lien externe ajouté</strong><span>Ajoutez le premier lien avec le bouton ci-dessus.</span></div>';
   $('a-links').innerHTML = h; $('a-h-links').innerHTML = h;
+  mRender();
 }
 let LX_FROM = 'linkuri';
 function aLinkOpen(id) {
@@ -2103,7 +2234,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.18';
+const APP_VER = '1.19';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

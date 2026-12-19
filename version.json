@@ -1,5 +1,5 @@
 {
-  "v": "1.18",
+  "v": "1.19",
   "data": "2026-12-19",
-  "note": "Accueil administrateur : les collaborateurs ne sont plus affichés (ils restent dans Utilisateurs)."
+  "note": "Administration sur téléphone : Accueil et Équipe en lignes simples (heures de la semaine, externes), menu en bas pour chaque personne."
 }
