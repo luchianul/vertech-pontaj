@@ -1,0 +1,12 @@
+{
+  "appId": "be.vertech.pontaj",
+  "appName": "VerTech Pontaj",
+  "webDir": "www",
+  "server": {
+    "url": "https://luchianul.github.io/vertech-pontaj/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "appendUserAgent": "VerTechPontajAPK/__N__"
+  }
+}

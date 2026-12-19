@@ -1,6 +1,6 @@
 // VerTech Pontaj — service worker: pornire rapidă și fără semnal pentru interfață.
 // Datele (cererile POST către Apps Script) nu trec niciodată prin cache.
-const CACHE = 'vertech-pontaj-v3';
+const CACHE = 'vertech-pontaj-v4';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

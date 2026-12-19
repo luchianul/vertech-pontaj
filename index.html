@@ -69,6 +69,10 @@ body.live .proto-bar{display:none}
 </style>
 </head>
 <body>
+<div id="upd-bar" style="display:none;position:sticky;top:0;z-index:3000;background:var(--acc);color:var(--on-acc);padding:10px 14px;font-size:14px;font-weight:600;align-items:center;gap:10px">
+  <i class="bi bi-arrow-up-circle fs-5"></i><span style="flex:1" id="upd-txt">Nouvelle version de l'application disponible.</span>
+  <button onclick="shellUpdate()" style="border:0;border-radius:10px;background:var(--card);color:var(--acc);font-weight:800;padding:8px 12px;min-height:40px">Mettre à jour</button>
+</div>
 
 <!-- ===================== ALEGERE PROFIL (doar în prototip) ===================== -->
 <style>
@@ -373,7 +377,7 @@ body.live .proto-bar{display:none}
     </nav>
     <div class="sidebar-bottom">
       <div class="admin-mini mb-2"><div class="admin-avatar"><i class="bi bi-shield-lock-fill"></i></div><div><strong>Administrateur</strong><span>Accès protégé par PIN</span></div></div>
-      <button class="nav-btn" onclick="installApp()"><i class="bi bi-phone"></i><span>Installer l'application</span></button>
+      <button class="nav-btn" onclick="appsInfo()"><i class="bi bi-download"></i><span>Applications (APK / PC)</span></button>
       <button class="nav-btn" onclick="aLogout()"><i class="bi bi-box-arrow-left"></i><span>Déconnexion</span></button>
     </div>
   </aside>
@@ -1814,27 +1818,109 @@ function finSaveDraft(id) {
 /* =====================================================================
    PORNIRE
    ===================================================================== */
-/* ---- instalare (PWA) ---- */
+/* ---- instalare: PWA, APK Android, .exe Windows ---- */
+const UA = navigator.userAgent || '';
+const IN_APK = /VerTechPontajAPK\/(\d+)/.exec(UA), IN_EXE = /VerTechPontajEXE\/(\d+)/.exec(UA);
+const SHELL_VER = IN_APK ? +IN_APK[1] : IN_EXE ? +IN_EXE[1] : 0;
+const IS_ANDROID = /android/i.test(UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_WIN = /Windows/i.test(UA);
+const REPO = 'luchianul/vertech-pontaj';
+const DL = 'https://github.com/' + REPO + '/releases/latest/download/';
+const APK_URL = DL + 'VerTech-Pontaj.apk', EXE_URL = DL + 'VerTech-Pontaj-Setup.exe';
 let INSTALL_EVT = null;
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL_EVT = e; });
 function installHide() { $('u-install').classList.remove('on'); try { localStorage.setItem('vertech_install_hide', '1'); } catch (e) {} }
 function installOffer() {
   let hidden = false; try { hidden = localStorage.getItem('vertech_install_hide') === '1'; } catch (e) {}
-  $('u-install').classList.toggle('on', LIVE && !isStandalone() && !hidden);
+  $('u-install').classList.toggle('on', LIVE && !SHELL_VER && !isStandalone() && !hidden);
 }
-function installApp() {
+function openInApp() {
+  const t = SESSION.kind === 'user' ? SESSION.token : '';
+  const q = t ? '?u=' + encodeURIComponent(t) : '';
+  if (IS_ANDROID) location.href = 'intent://open' + q + '#Intent;scheme=vertechpontaj;package=be.vertech.pontaj;end';
+  else location.href = 'vertechpontaj://open' + q;
+}
+function pwaInstall() {
   if (INSTALL_EVT) { INSTALL_EVT.prompt(); INSTALL_EVT.userChoice.finally(() => { INSTALL_EVT = null; }); return; }
-  const ua = navigator.userAgent || '';
-  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const steps = ios
+  const steps = IS_IOS
     ? '<li>Ouvrez cette page dans <b>Safari</b>.</li><li>Appuyez sur <b>Partager</b> <i class="bi bi-box-arrow-up"></i>.</li><li>Choisissez <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.</li>'
-    : /android/i.test(ua)
+    : IS_ANDROID
       ? '<li>Ouvrez le menu <b>⋮</b> de Chrome.</li><li>Choisissez <b>Installer l\'application</b> (ou <b>Ajouter à l\'écran d\'accueil</b>).</li><li>Confirmez.</li>'
       : '<li>Dans Chrome ou Edge, cliquez sur l\'icône <b>Installer</b> à droite de la barre d\'adresse.</li><li>Ou menu <b>⋮</b> → <b>Installer VerTech Pontaj</b>.</li>';
   Swal.fire({ title: 'Installer VerTech Pontaj', icon: 'info', confirmButtonText: 'Compris', confirmButtonColor: 'var(--acc)',
               html: '<ol style="text-align:left;font-size:15px;line-height:1.7;padding-left:22px">' + steps + '</ol><div class="small text-muted">L\'application s\'ouvrira ensuite directement sur votre page.</div>' });
 }
+function apkSteps() {
+  const user = SESSION.kind === 'user';
+  Swal.fire({ title: 'Application Android', confirmButtonText: 'Fermer', confirmButtonColor: 'var(--acc)',
+    html: '<ol style="text-align:left;font-size:15px;line-height:1.6;padding-left:22px">' +
+      '<li class="mb-2"><a class="btn btn-primary btn-sm fw-bold" href="' + APK_URL + '"><i class="bi bi-download me-1"></i>Télécharger l\'APK</a></li>' +
+      '<li class="mb-2">Ouvrez le fichier téléchargé. Si Android le demande, autorisez <b>l\'installation d\'applications inconnues</b> pour Chrome, puis <b>Installer</b>.</li>' +
+      (user ? '<li>Revenez ici et appuyez :<br><button class="btn btn-outline-primary btn-sm fw-bold mt-1" onclick="openInApp()"><i class="bi bi-box-arrow-in-right me-1"></i>Ouvrir dans l\'application</button><div class="small text-muted mt-1">L\'application s\'ouvre directement sur votre page.</div></li>'
+            : '<li>Ouvrez l\'application et collez votre lien personnel.</li>') +
+      '</ol><div class="small text-muted text-start">Les nouveautés arrivent automatiquement. Si une nouvelle version de l\'APK sort, l\'application vous le proposera.</div>' });
+}
+function exeSteps() {
+  Swal.fire({ title: 'Application Windows', confirmButtonText: 'Fermer', confirmButtonColor: 'var(--acc)',
+    html: '<ol style="text-align:left;font-size:15px;line-height:1.6;padding-left:22px">' +
+      '<li class="mb-2"><a class="btn btn-primary btn-sm fw-bold" href="' + EXE_URL + '"><i class="bi bi-download me-1"></i>Télécharger pour Windows</a></li>' +
+      '<li class="mb-2">Lancez <b>VerTech-Pontaj-Setup.exe</b>. Si Windows affiche « Windows a protégé votre ordinateur », cliquez <b>Informations complémentaires → Exécuter quand même</b>.</li>' +
+      (SESSION.kind === 'user' ? '<li>Revenez ici : <button class="btn btn-outline-primary btn-sm fw-bold" onclick="openInApp()">Ouvrir dans l\'application</button></li>' : '<li>Dans l\'application, collez votre lien personnel ou connectez-vous en administrateur.</li>') +
+      '</ol>' });
+}
+function installApp() {
+  if (IS_ANDROID) {
+    return Swal.fire({ title: 'Installer sur Android', showDenyButton: true, showCancelButton: true, confirmButtonText: 'Application (APK)', denyButtonText: 'Via Chrome', cancelButtonText: 'Annuler',
+                       confirmButtonColor: 'var(--acc)', denyButtonColor: 'var(--ink2)',
+                       html: '<div class="text-start small">Les deux s\'installent comme une application et reçoivent les nouveautés automatiquement.<br><b>APK</b> : fichier d\'installation Android.<br><b>Chrome</b> : en un geste, sans fichier.</div>' })
+      .then(r => { if (r.isConfirmed) apkSteps(); else if (r.isDenied) pwaInstall(); });
+  }
+  if (IS_WIN) {
+    return Swal.fire({ title: 'Installer sur l\'ordinateur', showDenyButton: true, showCancelButton: true, confirmButtonText: 'Programme Windows (.exe)', denyButtonText: 'Via le navigateur', cancelButtonText: 'Annuler',
+                       confirmButtonColor: 'var(--acc)', denyButtonColor: 'var(--ink2)' })
+      .then(r => { if (r.isConfirmed) exeSteps(); else if (r.isDenied) pwaInstall(); });
+  }
+  pwaInstall();
+}
+function appsInfo() {
+  Swal.fire({ title: 'Applications', confirmButtonText: 'Fermer', confirmButtonColor: 'var(--acc)', width: 560,
+    html: '<div class="text-start" style="font-size:15px;line-height:1.6">' +
+      '<p><b>Android</b> · <a href="' + APK_URL + '">VerTech-Pontaj.apk</a><br><b>Windows</b> · <a href="' + EXE_URL + '">VerTech-Pontaj-Setup.exe</a><br><b>iPhone</b> · Safari → Partager → Sur l\'écran d\'accueil</p>' +
+      '<p class="small text-muted mb-0">Le plus simple pour chaque personne : lui envoyer son lien personnel. En l\'ouvrant sur Android, elle choisit APK ou Chrome, puis l\'application s\'ouvre directement sur sa page.</p></div>' });
+}
+/* ---- actualizare APK / .exe ---- */
+let SHELL_NEW = 0;
+function shellUpdate() { location.href = IN_APK ? APK_URL : EXE_URL; }
+function checkShellUpdate(force) {
+  if (!SHELL_VER) return;
+  let last = 0; try { last = +localStorage.getItem('vertech_upd_check') || 0; } catch (e) {}
+  if (!force && Date.now() - last < 3 * 3600e3) { try { SHELL_NEW = +localStorage.getItem('vertech_upd_new') || 0; } catch (e) {} if (SHELL_NEW > SHELL_VER) $('upd-bar').style.display = 'flex'; return; }
+  fetch('https://api.github.com/repos/' + REPO + '/releases/latest').then(r => r.json()).then(j => {
+    const n = +((String(j.tag_name || '').match(/(\d+)$/) || [])[1] || 0);
+    try { localStorage.setItem('vertech_upd_check', String(Date.now())); localStorage.setItem('vertech_upd_new', String(n)); } catch (e) {}
+    if (n > SHELL_VER) { SHELL_NEW = n; $('upd-txt').innerText = 'Nouvelle version de l\'application disponible (' + n + ').'; $('upd-bar').style.display = 'flex'; }
+  }).catch(() => {});
+}
+/* ---- link-uri vertechpontaj:// în APK ---- */
+function handleAppLink(url) {
+  const m = String(url || '').match(/[?&]u=([^&#]+)/);
+  if (!m) return;
+  const t = decodeURIComponent(m[1]);
+  if (!(SESSION.kind === 'user' && SESSION.token === t)) loginWithLink(t);
+}
+if (IN_APK) {
+  const waitCap = (k) => {
+    const A = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App;
+    if (!A) { if (k < 20) setTimeout(() => waitCap(k + 1), 150); return; }
+    A.addListener('appUrlOpen', e => handleAppLink(e.url));
+    A.getLaunchUrl().then(r => r && handleAppLink(r.url)).catch(() => {});
+    A.addListener('resume', () => checkShellUpdate(false));
+  };
+  waitCap(0);
+}
+if (SHELL_VER) { checkShellUpdate(false); setInterval(() => checkShellUpdate(true), 6 * 3600e3); }
 if (LIVE && 'serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
 
 /* ---- pornire ---- */

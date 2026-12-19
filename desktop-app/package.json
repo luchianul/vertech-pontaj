@@ -1,0 +1,21 @@
+{
+  "name": "vertech-pontaj",
+  "productName": "VerTech Pontaj",
+  "version": "1.0.0",
+  "description": "VerTech Pontaj pentru Windows",
+  "main": "main.js",
+  "buildNumber": 0,
+  "author": "VerTech",
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "be.vertech.pontaj",
+    "productName": "VerTech Pontaj",
+    "files": ["main.js", "package.json", "icon.png"],
+    "protocols": [{ "name": "VerTech Pontaj", "schemes": ["vertechpontaj"] }],
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "VerTech-Pontaj-Setup.exe", "shortcutName": "VerTech Pontaj" }
+  }
+}

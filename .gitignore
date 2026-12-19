@@ -1,0 +1,4 @@
+node_modules/
+android-app/android/
+desktop-app/dist/
+*.keystore
