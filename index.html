@@ -2368,7 +2368,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.25';
+const APP_VER = '1.26';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
@@ -2479,8 +2479,8 @@ if (LIVE && 'serviceWorker' in navigator && location.protocol === 'https:') { tr
     return loginWithLink(tok);
   }
   if (SESSION.kind === 'admin' && SESSION.token) { ADMIN_OK = true; return openAdmin(); }
+  if (q.has('admin')) { showWelcome(); return aLogin(); } // ?admin are prioritate față de un utilizator salvat
   if (SESSION.kind === 'user' && SESSION.token) return openUser(SESSION.slug);
-  if (q.has('admin')) { showWelcome(); return aLogin(); }
   showWelcome();
 })();
 </script>

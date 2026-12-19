@@ -1,5 +1,5 @@
 {
-  "v": "1.25",
+  "v": "1.26",
   "data": "2026-12-19",
-  "note": "Correction : modifier une ancienne journée de « Mon pointage » ne change plus le tarif par défaut."
+  "note": "Le lien ?admin demande le PIN même si un utilisateur est connecté sur cet appareil."
 }
