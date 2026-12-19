@@ -446,6 +446,21 @@ body.live .proto-bar{display:none}
         <div id="a-links" class="users-grid"></div>
       </section>
 
+      <section id="a-view-lext" class="view">
+        <div class="journal-head">
+          <button class="back-btn" onclick="aLinkClose()" aria-label="Retour"><i class="bi bi-arrow-left"></i></button>
+          <div class="journal-avatar" id="a-lx-av">?</div>
+          <div class="journal-title"><h2 id="a-lx-nume">—</h2><p id="a-lx-url" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></p></div>
+          <button class="icon-btn" title="Recharger" aria-label="Recharger" onclick="aLinkReload()"><i class="bi bi-arrow-clockwise"></i></button>
+          <a class="icon-btn" id="a-lx-ext" title="Ouvrir à part" aria-label="Ouvrir à part" href="#" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>
+        </div>
+        <div style="position:relative;background:var(--card);border:1px solid var(--line);border-radius:19px;overflow:hidden;height:calc(100vh - 210px);min-height:460px">
+          <div id="a-lx-wait" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);font-size:14px"><div class="spinner-border text-primary"></div>Chargement…</div>
+          <iframe id="a-lx-frame" title="Lien externe" src="about:blank" style="position:relative;width:100%;height:100%;border:0;background:transparent" allow="clipboard-write; camera; geolocation" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-top:10px"><i class="bi bi-info-circle me-1"></i>Si la page reste blanche, le site refuse l'affichage intégré : utilisez <i class="bi bi-box-arrow-up-right"></i> pour l'ouvrir à part.</div>
+      </section>
+
       <section id="a-view-santiere" class="view">
         <div class="section-head" style="margin-top:0">
           <div><h3>Heures par chantier</h3><span>Votre propre compte</span></div>
@@ -463,7 +478,7 @@ body.live .proto-bar{display:none}
     <button class="active" data-view="home" onclick="aTab('home')"><i class="bi bi-house-door-fill"></i>Accueil</button>
     <button data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i>Utilisateurs</button>
     <button data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i>Suivi<span class="nav-badge" data-badge="suivi"></span></button>
-    <button data-view="finante" onclick="aTab('finante')"><i class="bi bi-cash-coin"></i>Finances</button>
+    <button data-view="linkuri" onclick="aTab('linkuri')"><i class="bi bi-link-45deg"></i>Liens</button>
     <button data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i>Pointage</button>
   </div>
 </section>
@@ -1489,6 +1504,7 @@ function openAdmin() {
   TIMER = setInterval(aBadge, 60000);
 }
 function aTab(view) {
+  if (view !== 'lext' && $('a-lx-frame') && $('a-lx-frame').src !== 'about:blank') $('a-lx-frame').src = 'about:blank';
   document.querySelectorAll('#A .view').forEach(v => v.classList.remove('active'));
   const t = $('a-view-' + view); if (t) t.classList.add('active');
   document.querySelectorAll('#A .nav-btn[data-view],#A .mobile-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -1673,14 +1689,30 @@ function aLinks() { api('listLinks').then(aRenderLinks).catch(errBox); }
 function aRenderLinks(list) {
   AD.links = list;
   $('a-lcount').innerText = list.length + ' liens ajoutés'; $('a-m-links').innerText = list.length;
-  const h = list.length ? list.map(l => '<div class="user-card" style="cursor:default"><div class="user-card-top"><div class="big-avatar">' + esc(l.nume.charAt(0).toUpperCase()) + '</div><div style="min-width:0;flex:1"><h4>' + esc(l.nume) + ' <span class="status active">EXTERNE</span></h4><div class="user-link">' + esc(l.url) + '</div></div></div>' +
-    '<div class="user-card-bottom"><div class="user-card-meta"><i class="bi bi-globe2 me-1"></i>Projet externe</div><div class="card-actions">' +
-      '<a class="icon-btn" title="Ouvrir" aria-label="Ouvrir" href="' + esc(l.url) + '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>' +
+  const h = list.length ? list.map(l => '<div class="user-card" onclick="aLinkOpen(' + l.id + ')"><div class="user-card-top"><div class="big-avatar">' + esc(l.nume.charAt(0).toUpperCase()) + '</div><div style="min-width:0;flex:1"><h4>' + esc(l.nume) + ' <span class="status active">EXTERNE</span></h4><div class="user-link">' + esc(l.url) + '</div></div><i class="bi bi-chevron-right" style="color:var(--muted)"></i></div>' +
+    '<div class="user-card-bottom"><div class="user-card-meta"><i class="bi bi-window me-1"></i>S\'ouvre dans l\'application</div><div class="card-actions" onclick="event.stopPropagation()">' +
+      '<button class="icon-btn" title="Ouvrir ici" aria-label="Ouvrir ici" onclick="aLinkOpen(' + l.id + ')"><i class="bi bi-eye"></i></button>' +
+      '<a class="icon-btn" title="Ouvrir à part" aria-label="Ouvrir à part" href="' + esc(l.url) + '" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i></a>' +
       '<button class="icon-btn" title="Modifier" aria-label="Modifier" onclick="aLinkEdit(' + l.id + ')"><i class="bi bi-pencil-square"></i></button>' +
       '<button class="icon-btn danger" title="Supprimer" aria-label="Supprimer" onclick="aLinkDel(' + l.id + ')"><i class="bi bi-trash3"></i></button></div></div></div>').join('')
     : '<div class="empty" style="grid-column:1/-1"><i class="bi bi-link-45deg"></i><strong>Aucun lien externe ajouté</strong><span>Ajoutez le premier lien avec le bouton ci-dessus.</span></div>';
   $('a-links').innerHTML = h; $('a-h-links').innerHTML = h;
 }
+let LX_FROM = 'linkuri';
+function aLinkOpen(id) {
+  const l = AD.links.find(x => x.id === id); if (!l) return;
+  if (!/^https?:\/\//i.test(l.url)) return toast('warning', 'Lien invalide (il doit commencer par https://)', 3000);
+  LX_FROM = document.getElementById('a-view-home').classList.contains('active') ? 'home' : 'linkuri';
+  $('a-lx-nume').innerText = l.nume; $('a-lx-av').innerText = l.nume.charAt(0).toUpperCase();
+  $('a-lx-url').innerText = l.url; $('a-lx-ext').href = l.url;
+  $('a-lx-wait').style.display = 'flex';
+  const f = $('a-lx-frame');
+  f.onload = () => { if (f.src !== 'about:blank') $('a-lx-wait').style.display = 'none'; };
+  f.src = l.url;
+  aTab('lext'); $('a-title').innerText = l.nume;
+}
+function aLinkReload() { const f = $('a-lx-frame'); $('a-lx-wait').style.display = 'flex'; const u = f.src; f.src = 'about:blank'; setTimeout(() => { f.src = u; }, 50); }
+function aLinkClose() { $('a-lx-frame').src = 'about:blank'; aTab(LX_FROM); }
 function aLinkForm(title, l, fn) {
   Swal.fire({ title, html: '<input id="sw-ln" class="swal2-input" placeholder="Nom (ex. : Entreprise X - Pointage)" value="' + esc(l ? l.nume : '') + '" aria-label="Nom"><input id="sw-lu" class="swal2-input" placeholder="https://..." value="' + esc(l ? l.url : '') + '" aria-label="Lien">',
               showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: 'var(--acc)',
