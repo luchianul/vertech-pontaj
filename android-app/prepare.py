@@ -10,6 +10,18 @@ g = os.path.join(app, 'build.gradle')
 s = open(g).read()
 s = re.sub(r'versionCode\s+\d+', f'versionCode {N}', s)
 s = re.sub(r'versionName\s+"[^"]*"', f'versionName "1.{N}"', s)
+# semnare cu cheia permanentă (calea vine din workflow, variabila VT_KEYSTORE)
+ks = os.environ.get('VT_KEYSTORE')
+if ks and 'VT_KEYSTORE' not in s:
+    s = s.replace('android {', '''android {
+    signingConfigs {
+        debug {
+            storeFile file(System.getenv("VT_KEYSTORE"))
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }''', 1)
 open(g, 'w').write(s)
 
 # 2. link-uri vertechpontaj://open?u=... deschid aplicația

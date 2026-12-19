@@ -26,7 +26,8 @@ jobs:
         env: { KS: '${{ secrets.ANDROID_KEYSTORE_B64 }}' }
         run: |
           if [ -z "$KS" ]; then echo "::error::Lipsește secretul ANDROID_KEYSTORE_B64 (Settings → Secrets and variables → Actions)"; exit 1; fi
-          mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/pontaj.keystore"
+          echo "VT_KEYSTORE=$RUNNER_TEMP/pontaj.keystore" >> "$GITHUB_ENV"
       - name: Construiește APK
         working-directory: android-app
         run: |
