@@ -498,7 +498,11 @@ const API = {
     const jurnal = all_('jurnal');
     if (jurnal.some(r => r.slug === slug && r.data === o.data && r.id !== o.id)) throw new Error('ALERTE : il existe déjà un pointage le ' + o.data);
     let tH = num_(u.tH, CONFIG.TARIF_H), tK = num_(u.tK, CONFIG.TARIF_KM);
-    if (u.rol === 'admin' && o.tH !== undefined && o.tH !== '') { tH = +o.tH || 0; tK = +o.tK || 0; u.tH = tH; u.tK = tK; update_('users', u); }
+    const isNew = !o.id || !jurnal.some(r => r.id === o.id && r.slug === slug);
+    if (u.rol === 'admin' && o.tH !== undefined && o.tH !== '') {
+      tH = +o.tH || 0; tK = +o.tK || 0;
+      if (isNew) { u.tH = tH; u.tK = tK; update_('users', u); } // doar o zi nouă schimbă tariful implicit
+    }
     const old = o.id ? jurnal.find(r => r.id === o.id && r.slug === slug) : null;
     if (old && u.rol !== 'admin') { tH = +old.tH || tH; tK = +old.tK || tK; } // la modificare păstrăm tariful zilei
     const row = { id: old ? old.id : uid_(), slug: slug, data: o.data, in: String(o.in || ''), out: String(o.out || ''), strada: safeTxt_(o.strada),

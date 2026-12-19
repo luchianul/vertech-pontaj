@@ -880,7 +880,7 @@ const S = {
     const list = DB.jurnal[slug] = DB.jurnal[slug] || [];
     if (list.some(r => r.data === o.data && r.id !== o.id)) throw new Error('ALERTE : il existe déjà un pointage le ' + o.data);
     let t = S.getTarife(slug);
-    if (u.rol === 'admin' && o.tH !== undefined) { t = { tH: +o.tH || 0, tK: +o.tK || 0 }; DB.tarife[slug] = t; }
+    if (u.rol === 'admin' && o.tH !== undefined) { t = { tH: +o.tH || 0, tK: +o.tK || 0 }; if (!o.id) DB.tarife[slug] = t; }
     const old = o.id ? list.find(r => r.id === o.id) : null;
     if (old && u.rol !== 'admin') t = { tH: old.tH, tK: old.tK }; // la modificare păstrăm tariful zilei
     const row = { id: o.id || uid(), data: o.data, in: o.in || '', out: o.out || '', strada: String(o.strada || '').trim(),
@@ -2368,7 +2368,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.24';
+const APP_VER = '1.25';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
