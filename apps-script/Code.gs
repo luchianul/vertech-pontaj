@@ -341,7 +341,7 @@ function extMonth_(d, an) {
 }
 // jurnalul fiecărei aplicații externe pe un an: rânduri [data, strada, ore, km, parcare, tarifH, tarifKm]
 function extFetch_(an, links) {
-  const cache = CacheService.getScriptCache(), key = 'exti_' + an;
+  const cache = CacheService.getScriptCache(), key = 'exti2_' + an;
   const hit = cache.get(key); if (hit) return json_(hit, []);
   const list = links.map(l => ({ l: l, u: extUrl_(l) })).filter(x => x.u);
   if (!list.length) return [];
@@ -360,7 +360,12 @@ function extFetch_(an, links) {
       if (Array.isArray(ist)) {
         ok = true;
         ist.forEach(r => { if (extMonth_(r[1], an) < 0) return; // doar rândurile din anul cerut (fără dubluri între ani)
-          rows.push([String(r[1] || ''), String(r[4] || ''), nr(r[5]), nr(r[6]), nr(r[9]), nr(r[10]), nr(r[11])]); });
+          // două formate:
+          //  - vechi (Pontaj Ionuț / Apps Script): Ziua, Data, In, Out, Strada, Ore, KM, Nume, Cash, Parcare, TarifH, TarifKm, rând
+          //  - eTime: Ziua, Data, In, Out, Strada, Ore, KM, Nume, Cash, TarifH, TarifKm, ID   (fără parcare)
+          const eTime = r.length <= 12 && isNaN(parseFloat(r[11]));
+          const prk = eTime ? 0 : nr(r[9]), tH = eTime ? nr(r[9]) : nr(r[10]), tK = eTime ? nr(r[10]) : nr(r[11]);
+          rows.push([String(r[1] || ''), String(r[4] || ''), nr(r[5]), nr(r[6]), prk, tH, tK]); });
       }
     } catch (e) { ok = false; }
     return { nume: x.l.nume, ok: ok, rows: rows };
@@ -614,14 +619,14 @@ const API = {
     if (!nume || !url) throw new Error('Veuillez renseigner le nom et le lien.');
     const l = all_('links');
     append_('links', { id: l.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, nume: safeTxt_(nume), url: url, data: today_(), api: String(api || '').trim() });
-    CacheService.getScriptCache().removeAll(['exti_' + new Date().getFullYear(), 'exti_' + (new Date().getFullYear() - 1)]);
+    CacheService.getScriptCache().removeAll(['exti2_' + new Date().getFullYear(), 'exti2_' + (new Date().getFullYear() - 1)]);
     return true;
   },
   editLink: function (id, nume, url, api) {
     const l = all_('links').find(x => x.id == id); if (!l) throw new Error('Lien introuvable.');
     if (!String(nume || '').trim() || !String(url || '').trim()) throw new Error('Veuillez renseigner le nom et le lien.');
     l.nume = safeTxt_(nume); l.url = String(url).trim(); if (api !== undefined) l.api = String(api || '').trim(); update_('links', l);
-    CacheService.getScriptCache().removeAll(['exti_' + new Date().getFullYear(), 'exti_' + (new Date().getFullYear() - 1)]);
+    CacheService.getScriptCache().removeAll(['exti2_' + new Date().getFullYear(), 'exti2_' + (new Date().getFullYear() - 1)]);
     return true;
   },
   delLink: function (id) { remove_('links', x => x.id == id); return true; },

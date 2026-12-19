@@ -1,5 +1,5 @@
 {
-  "v": "1.14",
+  "v": "1.15",
   "data": "2026-12-19",
-  "note": "Contrôle financier : heures et frais du pointage (internes et externes) ajoutés automatiquement à chaque chantier."
+  "note": "Correction : tarifs des pointages eTime lus dans les bonnes colonnes (Contrôle financier)."
 }
