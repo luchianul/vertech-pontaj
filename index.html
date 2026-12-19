@@ -1826,18 +1826,15 @@ function mUserRow(u, withWeek) {
     (col ? '<span class="mtag" style="background:var(--chip);color:var(--muted)">collab.</span>' : '') + '</div><div class="mmt">' + meta + '</div></div>' +
     (withWeek ? '<span class="mdot' + (w && w.h ? ' on' : '') + '"></span>' : '') + '<i class="bi bi-chevron-right" style="color:var(--muted)"></i></button>';
 }
-const mHasApi = l => /^https:\/\/script\.google\.com\/.+\/exec/.test(String(l.api || l.url || '').trim());
-function mExtW(l) { return (AD.week && AD.week.ext || []).find(x => x.id === l.id || x.nume === l.nume); }
 function mLinkRow(l) {
-  const w = mExtW(l), meta = !mHasApi(l) ? 'lien simple' : !AD.week ? '…' : w && !w.ok ? 'indisponible' : mMeta(w);
-  return '<button class="mrow" onclick="mLink(' + l.id + ')"><div class="mav ex">' + esc(l.nume.charAt(0).toUpperCase()) + '</div><div style="flex:1;min-width:0"><div class="mnm">' + esc(l.nume) + '<span class="mtag">externe</span></div><div class="mmt">' + meta + '</div></div>' +
-    '<span class="mdot' + (w && w.h ? ' on' : '') + '"></span><i class="bi bi-chevron-right" style="color:var(--muted)"></i></button>';
+  return '<button class="mrow" onclick="aLinkOpen(' + l.id + ')"><div class="mav ex">' + esc(l.nume.charAt(0).toUpperCase()) + '</div><div style="flex:1;min-width:0"><div class="mnm">' + esc(l.nume) + '<span class="mtag">externe</span></div><div class="mmt">Ouvrir son application</div></div>' +
+    '<i class="bi bi-box-arrow-in-up-right" style="color:var(--muted)"></i></button>';
 }
 const mGo = (ic, t, fn, col) => '<button class="mrow" onclick="' + fn + '"><i class="bi bi-' + ic + '" style="font-size:19px;color:' + (col || 'var(--primary)') + '"></i><div style="flex:1" class="mnm">' + t + '</div><i class="bi bi-chevron-right" style="color:var(--muted)"></i></button>';
 function mRender() {
   if (!$('a-mh')) return;
   const us = AD.users.filter(u => !u.esteAdmin && u.rol !== 'colab'), act = us.filter(u => u.activ), wk = AD.week || {};
-  const tot = (wk.users || []).filter(x => act.some(u => u.slug === x.slug)).reduce((s, x) => s + x.h, 0) + (wk.ext || []).reduce((s, x) => s + (x.h || 0), 0);
+  const tot = (wk.users || []).filter(x => act.some(u => u.slug === x.slug)).reduce((s, x) => s + x.h, 0);
   const np = wk.neplatite || [], cmd = AD.cmd || 0;
   let h = '<div class="mchips"><div class="mchip"><b>' + (AD.week ? mh(tot).replace(' h', '') : '…') + '</b><span>heures sem. ' + (wk.sapt || '') + '</span></div>' +
     '<button class="mchip' + (cmd ? ' w' : '') + '" onclick="aTab(\'suivi\')"><b>' + cmd + '</b><span>à commander</span></button>' +
@@ -1878,23 +1875,6 @@ function mUser(id) {
   h += mIt('trash3', 'Supprimer définitivement', 'aDelUser(' + u.id + ')', 1);
   mOpen(h);
 }
-function mLink(id) {
-  const l = AD.links.find(x => x.id === id); if (!l) return;
-  const w = mExtW(l);
-  let h = '<div class="t">' + esc(l.nume) + '</div><div class="s">Externe' + (w && w.h ? ' · ' + mh(w.h) + ' cette semaine' : '') + '</div>';
-  if (mHasApi(l)) h += '<button class="it" onclick="mLinkWeek(' + l.id + ')"><i class="bi bi-eye"></i>Voir le pointage de la semaine</button>';
-  h += mIt('window', 'Ouvrir son application', 'aLinkOpen(' + l.id + ')') +
-    '<a class="it" href="' + esc(l.url) + '" target="_blank" rel="noopener" onclick="mClose()"><i class="bi bi-box-arrow-up-right"></i>Ouvrir à part</a>' +
-    mIt('pencil-square', 'Modifier le lien', 'aLinkEdit(' + l.id + ')') + mIt('trash3', 'Retirer de la liste', 'aLinkDel(' + l.id + ')', 1);
-  mOpen(h);
-}
-function mLinkWeek(id) {
-  const l = AD.links.find(x => x.id === id), w = mExtW(l) || {};
-  const days = (w.days || []).map(d => '<div class="day"><div style="flex:1;min-width:0"><div class="mnm" style="font-size:14px;font-weight:700">' + (/^\d{4}-\d\d-\d\d$/.test(d[0]) ? jour(d[0]) + ' ' + d[0].slice(8) + '/' + d[0].slice(5, 7) : esc(d[0])) + '</div><div class="s" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (esc(d[1]) || '—') + '</div></div><b>' + mh(d[2]) + '</b></div>').join('');
-  mOpen('<button class="bk" onclick="mLink(' + id + ')"><i class="bi bi-arrow-left"></i>' + esc(l.nume) + '</button><div class="t">Pointage · semaine ' + ((AD.week && AD.week.sapt) || '') + '</div><div class="s">Lecture seule · données de son application</div>' +
-    (w.ok === false ? '<div class="s" style="padding:14px 0">Son application ne répond pas pour le moment.</div>' : days || '<div class="s" style="padding:14px 0">Aucun jour cette semaine.</div>'));
-}
-
 /* ---- linkuri externe ---- */
 function aLinks() { cached('links', 'listLinks', [], aRenderLinks).catch(errBox); }
 function aRenderLinks(list) {
@@ -2234,7 +2214,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.20';
+const APP_VER = '1.21';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

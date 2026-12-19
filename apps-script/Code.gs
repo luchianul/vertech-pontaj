@@ -633,20 +633,7 @@ const API = {
     const us = users_().filter(u => u.rol !== 'colab');
     const users = us.map(u => { const L = jurnal.filter(r => r.slug === u.slug); return { slug: u.slug, h: Math.round(L.reduce((s, r) => s + (+r.ore || 0), 0) * 100) / 100, d: L.length }; });
     const neplatite = all_('facturi').filter(f => String(f.status || 'Neplatit') !== 'Platit').map(f => { const u = us.find(x => x.slug === f.slug); return { slug: f.slug, nume: u ? u.nume : f.slug, numar: f.numar }; });
-    const links = all_('links');
-    let ext = [];
-    try {
-      const yrs = [W.an]; if (W.sapt === 1) yrs.push(W.an - 1); else if (W.sapt >= 52) yrs.push(W.an + 1);
-      const acc = {};
-      yrs.forEach(an => extFetch_(an, links).forEach(x => {
-        const o = acc[x.nume] = acc[x.nume] || { nume: x.nume, ok: x.ok, days: [] };
-        x.rows.forEach(r => { const ds = extDate_(r[0]); if (ds && same(ds)) o.days.push([ds, r[1], r[2]]); });
-      }));
-      ext = Object.values(acc).map(o => { const l = links.find(k => k.nume === o.nume);
-        o.days.sort((a, b) => a[0] < b[0] ? -1 : 1);
-        return { id: l ? l.id : '', nume: o.nume, ok: o.ok, days: o.days, h: Math.round(o.days.reduce((s, d) => s + d[2], 0) * 100) / 100, d: o.days.length }; });
-    } catch (e) { ext = []; }
-    return { an: W.an, sapt: W.sapt, users: users, ext: ext, neplatite: neplatite };
+    return { an: W.an, sapt: W.sapt, users: users, neplatite: neplatite };
   },
 
   /* ---- linkuri externe ---- */
