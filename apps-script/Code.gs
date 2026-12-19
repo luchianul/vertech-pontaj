@@ -37,8 +37,8 @@ const SCHEMA = {
             cols: [['slug', 'Utilizator'], ['an', 'An'], ['sapt', 'Saptamana'], ['data', 'DataPlata']] },
   facturi:{ sheet: 'Facturi', text: ['id', 'slug', 'numar', 'saptamani', 'dataCreare', 'obs', 'status'],
             cols: [['id', 'ID'], ['slug', 'Utilizator'], ['numar', 'Numar'], ['saptamani', 'Saptamani'], ['totalH', 'TotalH'], ['totalKM', 'TotalKM'], ['totalParcare', 'TotalParcare'], ['total', 'Total'], ['an', 'An'], ['dataCreare', 'DataCreare'], ['obs', 'Observatii'], ['avans', 'Avans'], ['status', 'Status']] },
-  links:  { sheet: 'LinkuriExterne', text: ['nume', 'url', 'data'],
-            cols: [['id', 'ID'], ['nume', 'Nume'], ['url', 'URL'], ['data', 'DataCreare']] },
+  links:  { sheet: 'LinkuriExterne', text: ['nume', 'url', 'data', 'api'],
+            cols: [['id', 'ID'], ['nume', 'Nume'], ['url', 'URL'], ['data', 'DataCreare'], ['api', 'AdresaAPI']] },
   ch:     { sheet: 'ChantiersListe', text: ['id', 'slug', 'nume', 'data', 'bons', 'autor'],
             cols: [['id', 'ID'], ['slug', 'Slug'], ['nume', 'Nom'], ['data', 'DataCreare'], ['bons', 'Bons'], ['modif', 'Modif'], ['autor', 'Autor']] },
   items:  { sheet: 'ChantiersItems', text: ['id', 'chId', 'slug', 'tip', 'text', 'status', 'data', 'autor', 'qte', 'modPar', 'modLe'],
@@ -64,6 +64,8 @@ function sh_(key) {
     sh.getRange(1, 1, 1, s.cols.length).setValues([s.cols.map(c => c[1])]).setFontWeight('bold').setBackground('#EEF0FF');
     sh.setFrozenRows(1);
     s.cols.forEach((c, i) => { if (s.text.indexOf(c[0]) !== -1) sh.getRange(2, i + 1, sh.getMaxRows() - 1, 1).setNumberFormat('@'); });
+  } else if (sh.getLastColumn() < s.cols.length) {
+    sh.getRange(1, 1, 1, s.cols.length).setValues([s.cols.map(c => c[1])]).setFontWeight('bold').setBackground('#EEF0FF');
   }
   return sh;
 }
@@ -323,6 +325,52 @@ function trashUrl_(url) {
 }
 
 /* =====================================================================
+   ORELE DIN APLICAȚIILE EXTERNE (eTime, Pontaj Ionuț…)
+   Se cere getAppData(an) de la serverul fiecărui link extern (adresa API sau URL-ul linkului).
+   ===================================================================== */
+function extUrl_(l) {
+  const u = String(l.api || l.url || '').trim();
+  return /^https:\/\/script\.google\.com\/.+\/exec/.test(u) ? u.split('?')[0] : '';
+}
+function extMonth_(d, an) {
+  d = String(d || '').trim(); let y, m;
+  let x = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (x) { y = +x[1]; m = +x[2]; }
+  else if ((x = d.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/))) { y = +x[3]; m = +x[2]; }
+  else return -1;
+  return y == an ? m - 1 : -1;
+}
+function extHours_(an, links) {
+  const cache = CacheService.getScriptCache(), key = 'ext_' + an;
+  const hit = cache.get(key); if (hit) return json_(hit, []);
+  const list = links.map(l => ({ l: l, u: extUrl_(l) })).filter(x => x.u);
+  if (!list.length) return [];
+  let resp = [];
+  try {
+    resp = UrlFetchApp.fetchAll(list.map(x => ({ url: x.u, method: 'post', contentType: 'text/plain;charset=utf-8',
+      payload: JSON.stringify({ fn: 'getAppData', args: [String(an)] }), muteHttpExceptions: true, followRedirects: true })));
+  } catch (e) { resp = []; }
+  const out = list.map((x, i) => {
+    const luni = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let ok = false;
+    try {
+      const j = JSON.parse(resp[i].getContentText());
+      const d = j.data || j.result || j;
+      const ist = (d && d.istoric) || [];
+      if (Array.isArray(ist)) {
+        ok = true;
+        ist.forEach(r => {
+          const m = extMonth_(r[1], an); if (m < 0) return;
+          luni[m] += parseFloat(String(r[5]).replace(',', '.')) || 0;
+        });
+      }
+    } catch (e) { ok = false; }
+    return { nume: x.l.nume, extern: true, ok: ok, luni: luni.map(h => Math.round(h * 10) / 10) };
+  });
+  cache.put(key, JSON.stringify(out), 600);
+  return out;
+}
+
+/* =====================================================================
    API — aceleași nume de funcții ca în aplicație
    ===================================================================== */
 const API = {
@@ -532,22 +580,25 @@ const API = {
       const luni = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
       jurnal.forEach(r => { if (r.slug === u.slug && String(r.data).substring(0, 4) == an) luni[+String(r.data).substring(5, 7) - 1] += +r.ore || 0; });
       return { nume: u.nume, esteAdmin: u.rol === 'admin', luni: luni.map(h => Math.round(h * 10) / 10) };
-    });
+    }).concat(extHours_(an, all_('links')));
   },
 
   /* ---- linkuri externe ---- */
-  listLinks: function () { return all_('links').map(l => ({ id: l.id, nume: l.nume, url: l.url, data: l.data })); },
-  addLink: function (nume, url) {
+  listLinks: function () { return all_('links').map(l => ({ id: l.id, nume: l.nume, url: l.url, data: l.data, api: l.api || '' })); },
+  addLink: function (nume, url, api) {
     nume = String(nume || '').trim(); url = String(url || '').trim();
     if (!nume || !url) throw new Error('Veuillez renseigner le nom et le lien.');
     const l = all_('links');
-    append_('links', { id: l.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, nume: safeTxt_(nume), url: url, data: today_() });
+    append_('links', { id: l.reduce((m, x) => Math.max(m, +x.id || 0), 0) + 1, nume: safeTxt_(nume), url: url, data: today_(), api: String(api || '').trim() });
+    CacheService.getScriptCache().removeAll(['ext_' + new Date().getFullYear(), 'ext_' + (new Date().getFullYear() - 1)]);
     return true;
   },
-  editLink: function (id, nume, url) {
+  editLink: function (id, nume, url, api) {
     const l = all_('links').find(x => x.id == id); if (!l) throw new Error('Lien introuvable.');
     if (!String(nume || '').trim() || !String(url || '').trim()) throw new Error('Veuillez renseigner le nom et le lien.');
-    l.nume = safeTxt_(nume); l.url = String(url).trim(); update_('links', l); return true;
+    l.nume = safeTxt_(nume); l.url = String(url).trim(); if (api !== undefined) l.api = String(api || '').trim(); update_('links', l);
+    CacheService.getScriptCache().removeAll(['ext_' + new Date().getFullYear(), 'ext_' + (new Date().getFullYear() - 1)]);
+    return true;
   },
   delLink: function (id) { remove_('links', x => x.id == id); return true; },
 
@@ -808,4 +859,14 @@ function importOld_() {
   rep.push(fi.length + ' chantier(s) financier(s) et ' + fm.length + ' facture(s) matériaux importés.');
   rep.push('Les anciens tarifs par utilisateur ne sont pas lisibles depuis l\'ancien script : vérifiez-les dans Administration → Tarifs.');
   return rep;
+}
+
+/* =====================================================================
+   PERMISIUNI — rulează o dată din editor (selectezi „autorizeaza” → Run)
+   după o actualizare care cere acces nou (ex. orele din aplicațiile externe).
+   ===================================================================== */
+function autorizeaza() {
+  UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
+  DriveApp.getRootFolder();
+  Logger.log('Permisiuni OK');
 }

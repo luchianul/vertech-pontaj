@@ -1,5 +1,5 @@
 {
-  "v": "1.12",
+  "v": "1.13",
   "data": "2026-12-19",
-  "note": "Annuler le paiement d'une semaine payée par erreur ; modifier le paiement d'une facture."
+  "note": "Heures des applications externes (eTime, Ioan) dans le graphique ; adresse API facultative par lien."
 }

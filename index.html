@@ -921,9 +921,9 @@ const S = {
   addLink(nume, url) {
     nume = String(nume || '').trim(); url = String(url || '').trim();
     if (!nume || !url) throw new Error('Veuillez renseigner le nom et le lien.');
-    DB.links.push({ id: Math.max(0, ...DB.links.map(l => l.id)) + 1, nume, url, data: today() }); return true;
+    DB.links.push({ id: Math.max(0, ...DB.links.map(l => l.id)) + 1, nume, url, data: today(), api: arguments[2] || '' }); return true;
   },
-  editLink(id, nume, url) { const l = DB.links.find(x => x.id === id); if (!l) throw new Error('Lien introuvable.'); l.nume = nume; l.url = url; return true; },
+  editLink(id, nume, url, api) { const l = DB.links.find(x => x.id === id); if (!l) throw new Error('Lien introuvable.'); l.nume = nume; l.url = url; l.api = api || ''; return true; },
   delLink(id) { DB.links = DB.links.filter(x => x.id !== id); return true; },
 
   /* ---- suivi chantiers ---- */
@@ -1701,10 +1701,15 @@ function aTaburi(slug) {
 function aChart() {
   api('getStatsToti', $('a-chart-an').value).then(data => {
     if (typeof Chart === 'undefined') return;
-    const useri = data.filter(d => !d.esteAdmin);
-    let i = 0;
+    const useri = data.filter(d => !d.esteAdmin && !d.extern);
+    let i = 0, e = 0;
+    const css = getComputedStyle(document.documentElement);
     const ds = data.map(d => {
-      const css = getComputedStyle(document.documentElement); const col = d.esteAdmin ? css.getPropertyValue('--warn-ink').trim() : 'hsl(' + Math.round(180 + (i * 40 / Math.max(useri.length, 1))) + ',35%,' + (38 + ((i++) % 3) * 12) + '%)';
+      if (d.extern) {
+        const col = ['#B0674A', '#7A6FB0', '#4A8FB0', '#9A8A3A'][(e++) % 4];
+        return { label: d.nume + (d.ok ? ' (externe)' : ' (externe · indisponible)'), data: d.luni, borderColor: col, backgroundColor: col, borderWidth: 2, borderDash: [6, 4], tension: .3, pointRadius: 3 };
+      }
+      const col = d.esteAdmin ? css.getPropertyValue('--warn-ink').trim() : 'hsl(' + Math.round(180 + (i * 40 / Math.max(useri.length, 1))) + ',35%,' + (38 + ((i++) % 3) * 12) + '%)';
       return { label: d.nume + (d.esteAdmin ? ' (admin)' : ''), data: d.luni, borderColor: col, backgroundColor: col, borderWidth: d.esteAdmin ? 3 : 2, tension: .3, pointRadius: 3 };
     });
     if (AD.chart) AD.chart.destroy();
@@ -1786,13 +1791,16 @@ function aLinkOpen(id) {
 function aLinkReload() { const f = $('a-lx-frame'); $('a-lx-wait').style.display = 'flex'; const u = f.src; f.src = 'about:blank'; setTimeout(() => { f.src = u; }, 50); }
 function aLinkClose() { $('a-lx-frame').src = 'about:blank'; aTab(LX_FROM); }
 function aLinkForm(title, l, fn) {
-  Swal.fire({ title, html: '<input id="sw-ln" class="swal2-input" placeholder="Nom (ex. : Entreprise X - Pointage)" value="' + esc(l ? l.nume : '') + '" aria-label="Nom"><input id="sw-lu" class="swal2-input" placeholder="https://..." value="' + esc(l ? l.url : '') + '" aria-label="Lien">',
+  Swal.fire({ title, html: '<input id="sw-ln" class="swal2-input" placeholder="Nom (ex. : Entreprise X - Pointage)" value="' + esc(l ? l.nume : '') + '" aria-label="Nom"><input id="sw-lu" class="swal2-input" placeholder="https://..." value="' + esc(l ? l.url : '') + '" aria-label="Lien">' +
+      '<div class="text-start small mt-3" style="color:var(--muted)">Heures dans le graphique (facultatif) : adresse <b>/exec</b> du serveur de cette application, si elle est différente du lien ci-dessus.</div>' +
+      '<input id="sw-la" class="swal2-input" style="margin-top:6px" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(l ? (l.api || '') : '') + '" aria-label="Adresse API">',
               showCancelButton: true, confirmButtonText: 'Enregistrer', cancelButtonText: 'Annuler', confirmButtonColor: 'var(--acc)',
-              preConfirm: () => { const n = $('sw-ln').value.trim(), u = $('sw-lu').value.trim(); if (!n || !u) { Swal.showValidationMessage('Veuillez renseigner le nom et le lien.'); return false; } return { n, u }; } })
+              preConfirm: () => { const n = $('sw-ln').value.trim(), u = $('sw-lu').value.trim(), a = $('sw-la').value.trim(); if (!n || !u) { Swal.showValidationMessage('Veuillez renseigner le nom et le lien.'); return false; }
+                if (a && !/^https:\/\/script\.google\.com\/.+\/exec/.test(a)) { Swal.showValidationMessage('L\'adresse API doit être https://script.google.com/…/exec'); return false; } return { n, u, a }; } })
     .then(r => { if (r.isConfirmed) fn(r.value).then(() => { aLinks(); toast('success', 'Lien enregistré !', 1800); }).catch(errBox); });
 }
-function aLinkAdd() { aLinkForm('Ajouter un lien externe', null, v => api('addLink', v.n, v.u)); }
-function aLinkEdit(id) { const l = AD.links.find(x => x.id === id); if (l) aLinkForm('Modifier le lien', l, v => api('editLink', id, v.n, v.u)); }
+function aLinkAdd() { aLinkForm('Ajouter un lien externe', null, v => api('addLink', v.n, v.u, v.a)); }
+function aLinkEdit(id) { const l = AD.links.find(x => x.id === id); if (l) aLinkForm('Modifier le lien', l, v => api('editLink', id, v.n, v.u, v.a)); }
 function aLinkDel(id) {
   const l = AD.links.find(x => x.id === id); if (!l) return;
   Swal.fire({ title: 'Supprimer ce lien ?', text: '"' + l.nume + '" sera définitivement supprimé de la liste.', icon: 'warning', showCancelButton: true, confirmButtonColor: 'var(--danger)', confirmButtonText: 'Oui, supprimer', cancelButtonText: 'Annuler' })
@@ -2055,7 +2063,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.12';
+const APP_VER = '1.13';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
