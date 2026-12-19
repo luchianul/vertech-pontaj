@@ -410,7 +410,7 @@ body.live .proto-bar{display:none}
         </div>
         <div class="section-head"><h3>Administrateurs</h3><span>Cliquez sur une carte pour ouvrir</span></div><div id="a-h-admins" class="users-grid"></div>
         <div class="section-head"><h3>Utilisateurs</h3><span>Cliquez sur une carte pour consulter le journal</span></div><div id="a-h-users" class="users-grid"></div>
-        <div class="section-head"><h3>Collaborateurs</h3><span>Accès limité au Suivi chantiers</span></div><div id="a-h-colabs" class="users-grid"></div>
+        <div id="a-h-colabs" style="display:none"></div>
         <div class="section-head"><h3>Liens externes</h3><span>Cliquez sur une carte pour ouvrir</span></div><div id="a-h-links" class="users-grid"></div>
       </section>
 
@@ -2103,7 +2103,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.17';
+const APP_VER = '1.18';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

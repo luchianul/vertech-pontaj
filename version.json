@@ -1,5 +1,5 @@
 {
-  "v": "1.17",
+  "v": "1.18",
   "data": "2026-12-19",
-  "note": "Contrôle financier manuel : coûts par catégorie (matériaux, collaborateurs, salariés heures × tarif, autres). Onglet Chantiers retiré de l'administration."
+  "note": "Accueil administrateur : les collaborateurs ne sont plus affichés (ils restent dans Utilisateurs)."
 }
