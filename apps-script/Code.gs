@@ -149,6 +149,9 @@ function parseStrada_(str, totalH) {
   if (out.length === 1 && out[0].ore === null) out[0].ore = totalH;
   return out;
 }
+function santKey_(n) { return String(n || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function hiddenSant_() { return json_(PropertiesService.getScriptProperties().getProperty('SANT_HIDDEN'), []); }
+function setHiddenSant_(l) { PropertiesService.getScriptProperties().setProperty('SANT_HIDDEN', JSON.stringify(l)); }
 function newToken_(slug) { return slug + '-' + Utilities.getUuid().replace(/-/g, '').substring(0, 10); }
 function hash_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)); }
 function json_(s, d) { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } }
@@ -192,7 +195,7 @@ function who_(token) {
 }
 
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
-const ADMIN_FN = ['getSantiereToti', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
+const ADMIN_FN = ['getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
@@ -461,11 +464,13 @@ const API = {
   /* ---- șantiere și statistici ---- */
   getSantiere: function (slug, an) {
     if (!tabOk_(slug, 'santiere')) throw new Error('Accès interdit.');
+    const hid = hiddenSant_();
     const acc = {};
     all_('jurnal').forEach(r => {
       if (r.slug !== slug) return;
       const a = String(r.data).substring(0, 4); if (an && a != an) return;
       parseStrada_(r.strada, +r.ore || 0).forEach(x => {
+        if (hid.indexOf(santKey_(x.nume)) !== -1) return;
         const k = a + '|' + x.nume.toLowerCase().replace(/\s+/g, ' ');
         if (!acc[k]) acc[k] = { santier: x.nume, an: a, ore: 0, zile: 0 };
         acc[k].ore += x.ore || 0; acc[k].zile++;
@@ -476,11 +481,13 @@ const API = {
   // toate șantierele, de la toți utilizatorii, cu orele fiecăruia
   getSantiereToti: function (an) {
     const names = {}; users_().forEach(u => names[u.slug] = u.nume);
+    const hid = hiddenSant_();
     const acc = {};
     all_('jurnal').forEach(r => {
       const a = String(r.data).substring(0, 4); if (an && a != an) return;
       parseStrada_(r.strada, +r.ore || 0).forEach(x => {
-        const k = x.nume.toLowerCase().replace(/\s+/g, ' ');
+        const k = santKey_(x.nume);
+        if (hid.indexOf(k) !== -1) return;
         const c = acc[k] = acc[k] || { santier: x.nume, an: a, ore: 0, zile: 0, ultima: '', useri: {} };
         c.ore += x.ore || 0; c.zile++; if (r.data > c.ultima) c.ultima = r.data;
         const u = c.useri[r.slug] = c.useri[r.slug] || { slug: r.slug, nume: names[r.slug] || r.slug, ore: 0, zile: 0 };
@@ -491,7 +498,22 @@ const API = {
       const c = acc[k];
       return { santier: c.santier, an: c.an, ore: r2_(c.ore), zile: c.zile, ultima: c.ultima,
                useri: Object.keys(c.useri).map(s => ({ slug: s, nume: c.useri[s].nume, ore: r2_(c.useri[s].ore), zile: c.useri[s].zile })).sort((a, b) => b.ore - a.ore) };
-    }).sort((a, b) => b.ore - a.ore);
+    }).sort((a, b) => b.ore - a.ore).concat([{ _hidden: hid }]);
+  },
+  hideSantier: function (nume) { const k = santKey_(nume); if (!k) throw new Error('Nom vide.'); const l = hiddenSant_(); if (l.indexOf(k) === -1) l.push(k); setHiddenSant_(l); return true; },
+  unhideSantier: function (k) { setHiddenSant_(hiddenSant_().filter(x => x !== santKey_(k))); return true; },
+  // șterge zilele de pontaj care au DOAR această adresă; zilele cu mai multe adrese rămân (se raportează)
+  deleteSantierDays: function (nume) {
+    const k = santKey_(nume); if (!k) throw new Error('Nom vide.');
+    let mixte = 0;
+    const n = remove_('jurnal', r => {
+      const p = parseStrada_(r.strada, +r.ore || 0);
+      if (!p.some(x => santKey_(x.nume) === k)) return false;
+      if (p.length === 1) return true;
+      mixte++; return false;
+    });
+    if (!mixte) API.unhideSantier(k);
+    return { sterse: n, mixte: mixte };
   },
   getStatsToti: function (an) {
     const jurnal = all_('jurnal');

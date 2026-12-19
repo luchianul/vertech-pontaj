@@ -872,18 +872,30 @@ const S = {
   },
   getSantiereToti(an) {
     const names = {}; DB.users.forEach(u => names[u.slug] = u.nume);
+    const hid = DB.santHidden = DB.santHidden || [];
     const acc = {};
     Object.keys(DB.jurnal).forEach(slug => (DB.jurnal[slug] || []).forEach(r => {
       const a = r.data.slice(0, 4); if (an && a != an) return;
       parseStrada(r.strada, r.ore).forEach(x => {
-        const k = x.nume.toLowerCase().replace(/\s+/g, ' ');
+        const k = x.nume.toLowerCase().replace(/\s+/g, ' ').trim();
+        if (hid.includes(k)) return;
         const c = acc[k] = acc[k] || { santier: x.nume, an: a, ore: 0, zile: 0, ultima: '', useri: {} };
         c.ore += x.ore || 0; c.zile++; if (r.data > c.ultima) c.ultima = r.data;
         const u = c.useri[slug] = c.useri[slug] || { slug, nume: names[slug] || slug, ore: 0, zile: 0 };
         u.ore += x.ore || 0; u.zile++;
       });
     }));
-    return Object.values(acc).map(c => ({ ...c, ore: r2(c.ore), useri: Object.values(c.useri).map(u => ({ ...u, ore: r2(u.ore) })).sort((a, b) => b.ore - a.ore) })).sort((a, b) => b.ore - a.ore);
+    return Object.values(acc).map(c => ({ ...c, ore: r2(c.ore), useri: Object.values(c.useri).map(u => ({ ...u, ore: r2(u.ore) })).sort((a, b) => b.ore - a.ore) })).sort((a, b) => b.ore - a.ore).concat([{ _hidden: hid }]);
+  },
+  hideSantier(n) { const k = String(n).toLowerCase().replace(/\s+/g, ' ').trim(); DB.santHidden = DB.santHidden || []; if (!DB.santHidden.includes(k)) DB.santHidden.push(k); return true; },
+  unhideSantier(k) { DB.santHidden = (DB.santHidden || []).filter(x => x !== k); return true; },
+  deleteSantierDays(n) {
+    const k = String(n).toLowerCase().replace(/\s+/g, ' ').trim(); let sterse = 0, mixte = 0;
+    Object.keys(DB.jurnal).forEach(slug => { DB.jurnal[slug] = DB.jurnal[slug].filter(r => {
+      const p = parseStrada(r.strada, r.ore); if (!p.some(x => x.nume.toLowerCase().replace(/\s+/g, ' ').trim() === k)) return true;
+      if (p.length === 1) { sterse++; return false; } mixte++; return true; }); });
+    if (!mixte) S.unhideSantier(k);
+    return { sterse, mixte };
   },
   getStatsToti(an) {
     return DB.users.filter(u => u.activ && u.rol !== 'colab').map(u => {
@@ -1770,11 +1782,11 @@ function aLinkDel(id) {
 }
 
 /* ---- ore pe șantier (contul admin) ---- */
-let SANT_ALL = [];
+let SANT_ALL = [], SANT_HIDDEN = [];
 function aSant() {
   const el = $('a-sant');
   el.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
-  cached('sant:' + $('a-s-an').value, 'getSantiereToti', [$('a-s-an').value], l => { SANT_ALL = l || []; aSantRender(); })
+  cached('sant:' + $('a-s-an').value, 'getSantiereToti', [$('a-s-an').value], l => { l = l || []; const h = l.find(x => x && x._hidden); SANT_HIDDEN = h ? h._hidden : []; SANT_ALL = l.filter(x => x && !x._hidden); aSantRender(); })
     .catch(e => { el.innerHTML = '<div class="empty"><strong>' + esc(e.message) + '</strong></div>'; });
 }
 function aSantRender() {
@@ -1788,7 +1800,8 @@ function aSantRender() {
     const u = s.useri.find(x => x.slug === f); if (!u) return null;
     return { ...s, ore: u.ore, zile: u.zile, useri: [u] };
   }).filter(Boolean).sort((a, b) => b.ore - a.ore);
-  if (!list.length) { el.innerHTML = '<div class="empty"><i class="bi bi-building"></i><strong>Aucun chantier enregistré pour cette sélection</strong><span>Les adresses saisies dans les pointages apparaissent ici.</span></div>'; return; }
+  const hidLink = SANT_HIDDEN.length ? '<div class="text-end mt-3"><button class="sv-copy" style="padding:7px 12px;font-size:12px" onclick="aSantHidden()"><i class="bi bi-eye-slash me-1"></i>Chantiers masqués (' + SANT_HIDDEN.length + ')</button></div>' : '';
+  if (!list.length) { el.innerHTML = '<div class="empty"><i class="bi bi-building"></i><strong>Aucun chantier enregistré pour cette sélection</strong><span>Les adresses saisies dans les pointages apparaissent ici.</span></div>' + hidLink; return; }
   const tot = list.reduce((a, s) => a + s.ore, 0);
   el.innerHTML = '<div class="summary-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="summary"><div class="summary-label">Chantiers</div><div class="summary-value">' + list.length + '</div></div>' +
     '<div class="summary"><div class="summary-label">Total heures</div><div class="summary-value">' + fh(tot) + ' h</div></div></div>' +
@@ -1796,9 +1809,34 @@ function aSantRender() {
     '<div class="sant-card" style="flex-wrap:wrap"><div class="sant-ico"><i class="bi bi-building"></i></div><div style="flex:1;min-width:0">' +
       '<div class="sant-name">' + esc(s.santier) + '</div><div class="sant-year">' + s.zile + ' jour' + (s.zile > 1 ? 's' : '') + (s.ultima ? ' · dernier : ' + esc(s.ultima) : '') + '</div></div>' +
       '<div class="sant-pill"><i class="bi bi-stopwatch-fill"></i> ' + fh(s.ore) + ' h</div>' +
+      '<button class="icon-btn danger" title="Supprimer" aria-label="Supprimer le chantier" onclick="aSantDel(' + SANT_ALL.indexOf(SANT_ALL.find(x => x.santier === s.santier)) + ')"><i class="bi bi-trash3"></i></button>' +
       (!f ? '<div style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">' + s.useri.map(u => '<span style="background:var(--chip);color:var(--ink2);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700">' + esc(u.nume) + ' · ' + fh(u.ore) + ' h</span>').join('') + '</div>' : '') +
-    '</div>').join('') + '</div>';
+    '</div>').join('') + '</div>' + hidLink;
 }
+function aSantDel(i) {
+  const s = SANT_ALL[i]; if (!s) return;
+  const cine = s.useri.map(u => esc(u.nume) + ' (' + u.zile + ' j.)').join(', ');
+  Swal.fire({ title: 'Supprimer « ' + esc(s.santier) + ' » ?', icon: 'warning', width: 560,
+    html: '<div class="text-start" style="font-size:15px;line-height:1.55">Ce chantier vient des pointages : <b>' + s.zile + ' jour' + (s.zile > 1 ? 's' : '') + '</b>, ' + fh(s.ore) + ' h — ' + cine + '.<br><br>' +
+          '<b>Masquer</b> : il disparaît de la liste, les pointages restent (vous pouvez le réafficher).<br>' +
+          '<b>Supprimer les journées</b> : les journées de pointage à cette adresse sont effacées <b>définitivement</b> (heures, km et parking compris).</div>',
+    showDenyButton: true, showCancelButton: true, confirmButtonText: 'Masquer', denyButtonText: 'Supprimer les journées', cancelButtonText: 'Annuler',
+    confirmButtonColor: 'var(--acc)', denyButtonColor: 'var(--danger)' })
+  .then(r => {
+    if (r.isConfirmed) api('hideSantier', s.santier).then(() => { toast('success', 'Chantier masqué'); aSant(); }).catch(errBox);
+    else if (r.isDenied) Swal.fire({ title: 'Effacer définitivement ?', text: s.zile + ' journée(s) de pointage seront supprimées. Cette action est irréversible.', icon: 'warning', input: 'text',
+        inputPlaceholder: 'Tapez SUPPRIMER', showCancelButton: true, confirmButtonText: 'Effacer', cancelButtonText: 'Annuler', confirmButtonColor: 'var(--danger)',
+        preConfirm: v => { if (String(v).trim().toUpperCase() !== 'SUPPRIMER') { Swal.showValidationMessage('Tapez SUPPRIMER pour confirmer.'); return false; } return true; } })
+      .then(x => { if (!x.isConfirmed) return; loading('Suppression…');
+        api('deleteSantierDays', s.santier).then(res => { Swal.fire({ icon: 'success', title: res.sterse + ' journée(s) supprimée(s)', confirmButtonColor: 'var(--acc)',
+          text: res.mixte ? res.mixte + ' journée(s) avec plusieurs adresses ont été gardées : modifiez-les dans le journal de la personne.' : '' }); aSant(); }).catch(errBox); });
+  });
+}
+function aSantHidden() {
+  Swal.fire({ title: 'Chantiers masqués', confirmButtonText: 'Fermer', confirmButtonColor: 'var(--acc)',
+    html: '<div class="text-start">' + SANT_HIDDEN.map((k, i) => '<div class="d-flex align-items-center gap-2 py-2" style="border-bottom:1px dashed var(--line)"><span style="flex:1;min-width:0;word-break:break-word">' + esc(k) + '</span><button class="btn btn-sm btn-outline-primary" onclick="aSantUnhide(' + i + ')">Réafficher</button></div>').join('') + '</div>' });
+}
+function aSantUnhide(i) { const k = SANT_HIDDEN[i]; if (k == null) return; api('unhideSantier', k).then(() => { Swal.close(); toast('success', 'Chantier réaffiché'); aSant(); }).catch(errBox); }
 
 /* ---- control financiar ---- */
 const FIN = { data: [], open: {}, photos: {}, draft: {} };
