@@ -46,7 +46,9 @@ const SCHEMA = {
   fin:    { sheet: 'FinanteChantiers', text: ['id', 'nom', 'data', 'suiviId', 'santier'],
             cols: [['id', 'ID'], ['nom', 'Nom'], ['facture', 'Facture'], ['mo', 'MainOeuvre'], ['data', 'DataCreare'], ['budget', 'Budget'], ['suiviId', 'SuiviID'], ['santier', 'SantierPontaj']] },
   finMat: { sheet: 'FinanteMateriaux', text: ['id', 'chId', 'desc', 'data', 'url', 'cat'],
-            cols: [['id', 'ID'], ['chId', 'ChantierID'], ['desc', 'Description'], ['montant', 'Montant'], ['data', 'Date'], ['url', 'PDF'], ['cat', 'Categorie']] }
+            cols: [['id', 'ID'], ['chId', 'ChantierID'], ['desc', 'Description'], ['montant', 'Montant'], ['data', 'Date'], ['url', 'PDF'], ['cat', 'Categorie']] },
+  abs:    { sheet: 'Absences', text: ['slug', 'data', 'tip'],
+            cols: [['slug', 'Utilizator'], ['data', 'Data'], ['tip', 'Tip']] }
 };
 
 const STATUTS = { materiel: ['A commander', 'Commandé', 'Livré'], probleme: ['Ouvert', 'Résolu'], afaire: ['À faire', 'Fait'], suppl: ['À facturer', 'Facturé'] };
@@ -197,7 +199,7 @@ function who_(token) {
 }
 
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
-const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti', 'getSemaine',
+const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti', 'getSemaine', 'getPresences', 'setAbsence',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'unmarkWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
@@ -634,6 +636,28 @@ const API = {
     const users = us.map(u => { const L = jurnal.filter(r => r.slug === u.slug); return { slug: u.slug, h: Math.round(L.reduce((s, r) => s + (+r.ore || 0), 0) * 100) / 100, d: L.length }; });
     const neplatite = all_('facturi').filter(f => String(f.status || 'Neplatit') !== 'Platit').map(f => { const u = us.find(x => x.slug === f.slug); return { slug: f.slug, nume: u ? u.nume : f.slug, numar: f.numar }; });
     return { an: W.an, sapt: W.sapt, users: users, neplatite: neplatite };
+  },
+
+  // prezența angajaților pe un an: zilele pontate și zilele marcate (congé / maladie)
+  getPresences: function (an) {
+    an = String(an || today_().substring(0, 4));
+    const yr = d => { const y = String(d).substring(0, 4); return y == an || y == +an - 1 || y == +an + 1; };
+    const jurnal = all_('jurnal').filter(r => yr(r.data)), marks = all_('abs').filter(r => yr(r.data));
+    const users = users_().filter(u => u.activ === true && u.rol !== 'colab' && u.rol !== 'admin').map(u => {
+      const zile = {}, m = {};
+      jurnal.forEach(r => { if (r.slug === u.slug) zile[r.data] = Math.round(((zile[r.data] || 0) + (+r.ore || 0)) * 100) / 100; });
+      marks.forEach(r => { if (r.slug === u.slug && r.tip) m[r.data] = r.tip; });
+      return { slug: u.slug, nume: u.nume, tH: num_(u.tH, CONFIG.TARIF_H), data: String(u.data || '').substring(0, 10), zile: zile, marks: m };
+    });
+    return { an: +an, today: today_(), users: users };
+  },
+  setAbsence: function (slug, data, tip) {
+    data = String(data || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) throw new Error('Date invalide.');
+    tip = ['conge', 'maladie'].indexOf(tip) !== -1 ? tip : '';
+    userBySlug_(slug);
+    remove_('abs', r => r.slug === slug && r.data === data);
+    if (tip) append_('abs', { slug: slug, data: data, tip: tip });
+    return true;
   },
 
   /* ---- linkuri externe ---- */

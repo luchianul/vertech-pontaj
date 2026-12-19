@@ -376,6 +376,36 @@ body.live .proto-bar{display:none}
 #A .mchip b{display:block;font-size:20px;font-weight:800}
 #A .mchip span{font-size:11px;color:var(--muted);font-weight:700}
 #A .mchip.w{border-color:var(--warn-ink)}#A .mchip.w b{color:var(--warn-ink)}
+#A .mper{display:flex;background:var(--chip);border-radius:11px;padding:3px;margin-bottom:8px}
+#A .mper button{flex:1;border:0;background:none;font:inherit;font-size:13px;font-weight:700;padding:6px;border-radius:9px;color:var(--muted)}
+#A .mper button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#A .mcards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#A .mcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;text-align:left;font:inherit;color:var(--ink)}
+#A .mcard .l{font-size:12px;color:var(--muted);font-weight:700}#A .mcard .v{font-size:23px;font-weight:800;margin-top:2px}#A .mcard .s{font-size:12px;color:var(--muted)}
+#A .mcard.red{border-color:var(--danger)}#A .mcard.red .v{color:var(--danger)}
+.ppill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:7px;margin:4px 4px 0 0;background:var(--danger-soft,#F6E1DA);color:var(--danger)}
+.ppill.conge{background:#E3EEF7;color:#2F5F86}.ppill.maladie{background:#EFEAF5;color:#5B4A85}
+#A .pres-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+#A .pres-kp div{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+#A .pres-kp b{display:block;font-size:20px;font-weight:800}#A .pres-kp span{font-size:12px;color:var(--muted);font-weight:700}
+#A .pres-tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:14px}
+#A .pres-tbl th{font-size:12px;color:var(--muted);text-align:left;padding:10px;border-bottom:1px solid var(--border);white-space:nowrap}
+#A .pres-tbl td{padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#A .pres-tbl tbody tr{cursor:pointer}#A .pres-tbl tr.sel td{background:var(--primary-soft)}
+#A .pres-box{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+#A .pres-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+#A .pres-cal div{min-height:40px;border-radius:8px;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card)}
+#A .pres-cal .hd{min-height:18px;border:0;background:none;color:var(--muted);font-size:11px}
+#A .pres-cal .w{background:#DDEBE3;border-color:#C2DACB;color:#2F6B45}
+#A .pres-cal .a{background:#F6E1DA;border-color:#E8C6B2;color:#A8483A;cursor:pointer}
+#A .pres-cal .conge{background:#E3EEF7;border-color:#C7DAEA;color:#2F5F86;cursor:pointer}
+#A .pres-cal .maladie{background:#EFEAF5;border-color:#DCD2EA;color:#5B4A85;cursor:pointer}
+#A .pres-cal .f{background:var(--chip);color:var(--muted);border-color:transparent}
+#A .pres-cal .x{visibility:hidden}
+#A .pres-cal small{font-size:10px;font-weight:600}
+#A .pres-lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+#A .pres-lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+@media(max-width:700px){#A .pres-kp{grid-template-columns:1fr 1fr}#A .pres-grid{grid-template-columns:1fr!important}}
 #msh{position:fixed;inset:0;z-index:2000;display:none}
 #msh .bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
 #msh .pn{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .22s}
@@ -411,6 +441,7 @@ body.live .proto-bar{display:none}
       <button class="nav-btn" data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i><span>Utilisateurs</span></button>
       <button class="nav-btn" data-view="linkuri" onclick="aTab('linkuri')"><i class="bi bi-link-45deg"></i><span>Liens externes</span></button>
       <button class="nav-btn" data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i><span>Suivi chantiers</span><span class="nav-badge" data-badge="suivi"></span></button>
+      <button class="nav-btn" data-view="pres" onclick="aTab('pres')"><i class="bi bi-calendar-check"></i><span>Présences</span></button>
       <button class="nav-btn" data-view="finante" onclick="aTab('finante')"><i class="bi bi-cash-coin"></i><span>Contrôle financier</span></button>
       <button class="nav-btn" data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i><span>Mon pointage</span></button>
     </nav>
@@ -519,6 +550,7 @@ body.live .proto-bar{display:none}
 
       <section id="a-view-suivi" class="view"><div id="a-suivi-root"></div></section>
       <section id="a-view-finante" class="view"><div id="a-fin"></div></section>
+      <section id="a-view-pres" class="view"><div id="a-pres"></div></section>
     </div>
   </main>
 
@@ -953,6 +985,13 @@ const S = {
     });
   },
 
+  getPresences(an) {
+    an = String(an); DB.abs = DB.abs || {};
+    return { an: +an, today: today(), users: DB.users.filter(u => u.activ && u.rol === 'user').map(u => {
+      const zile = {}; (DB.jurnal[u.slug] || []).forEach(r => { zile[r.data] = r2((zile[r.data] || 0) + (+r.ore || 0)); });
+      return { slug: u.slug, nume: u.nume, tH: (DB.tarife[u.slug] || {}).tH || 30, data: u.data, zile, marks: { ...(DB.abs[u.slug] || {}) } }; }) };
+  },
+  setAbsence(slug, data, tip) { DB.abs = DB.abs || {}; const m = DB.abs[slug] = DB.abs[slug] || {}; if (tip) m[data] = tip; else delete m[data]; return true; },
   getSemaine() {
     const t = today(), W = isoWeek(t), same = ds => { const x = isoWeek(ds); return x.an === W.an && x.sapt === W.sapt; };
     const users = DB.users.filter(u => u.rol !== 'colab').map(u => { const L = (DB.jurnal[u.slug] || []).filter(r => same(r.data)); return { slug: u.slug, h: r2(L.reduce((s, r) => s + (+r.ore || 0), 0)), d: L.length }; });
@@ -1629,7 +1668,7 @@ function aTab(view) {
   document.querySelectorAll('#A .view').forEach(v => v.classList.remove('active'));
   const t = $('a-view-' + view); if (t) t.classList.add('active');
   document.querySelectorAll('#A .nav-btn[data-view],#A .mobile-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-  $('a-title').innerText = { home: 'Accueil', users: 'Utilisateurs', journal: 'Journal utilisateur', linkuri: 'Liens externes', suivi: 'Suivi chantiers', santiere: 'Chantiers', finante: 'Contrôle financier' }[view] || 'Administration';
+  $('a-title').innerText = { home: 'Accueil', users: 'Utilisateurs', journal: 'Journal utilisateur', linkuri: 'Liens externes', suivi: 'Suivi chantiers', santiere: 'Chantiers', finante: 'Contrôle financier', pres: 'Présences' }[view] || 'Administration';
   if (view === 'users' && innerWidth <= 700) $('a-title').innerText = 'Équipe';
   if (view === 'home') mWeek();
   if (view === 'linkuri') aLinks();
@@ -1637,6 +1676,7 @@ function aTab(view) {
   if (view === 'suivi') SV.load('a');
   if (view === 'santiere') aSant();
   if (view === 'finante') aFin();
+  if (view === 'pres') aPres();
   window.scrollTo(0, 0);
 }
 function aLogout() {
@@ -1815,7 +1855,7 @@ function aJournalFilter() {
 
 
 /* ---- telefon: Acasă și Echipă aerisite + meniul de jos ---- */
-function mWeek() { cached('semaine', 'getSemaine', [], w => { AD.week = w; mRender(); }).catch(() => {}); }
+function mWeek() { cached('semaine', 'getSemaine', [], w => { AD.week = w; mRender(); }).catch(() => {}); presLoad(); }
 const mh = h => (Math.round((+h || 0) * 10) / 10).toString().replace('.', ',') + ' h';
 function mMeta(w) { return w && w.h ? mh(w.h) + ' · ' + w.d + (w.d > 1 ? ' jours' : ' jour') : 'rien cette semaine'; }
 function mUserRow(u, withWeek) {
@@ -1836,15 +1876,17 @@ function mRender() {
   const us = AD.users.filter(u => !u.esteAdmin && u.rol !== 'colab'), act = us.filter(u => u.activ), wk = AD.week || {};
   const tot = (wk.users || []).filter(x => act.some(u => u.slug === x.slug)).reduce((s, x) => s + x.h, 0);
   const np = wk.neplatite || [], cmd = AD.cmd || 0;
-  let h = '<div class="mchips"><div class="mchip"><b>' + (AD.week ? mh(tot).replace(' h', '') : '…') + '</b><span>heures sem. ' + (wk.sapt || '') + '</span></div>' +
-    '<button class="mchip' + (cmd ? ' w' : '') + '" onclick="aTab(\'suivi\')"><b>' + cmd + '</b><span>à commander</span></button>' +
-    '<div class="mchip' + (np.length ? ' w' : '') + '"><b>' + np.length + '</b><span>non payée' + (np.length > 1 ? 's' : '') + '</span></div></div>';
+  const P = PR.per, R = AD.pres ? presCalc(presRange(P)) : null;
+  const tA = R ? R.reduce((x, r) => x + r.abs.length, 0) : 0, tL = R ? R.reduce((x, r) => x + r.lost, 0) : 0;
+  let h = '<div class="mper">' + [['s', 'Semaine'], ['m', 'Mois'], ['a', 'Année']].map(([k, l]) => '<button class="' + (P === k ? 'on' : '') + '" onclick="PR.per=\'' + k + '\';mRender()">' + l + '</button>').join('') + '</div>' +
+    '<div class="mcards"><button class="mcard" onclick="presHrsSheet()"><div class="l">Heures employés</div><div class="v">' + (R ? mh(R.reduce((x, r) => x + r.h, 0)) : '…') + '</div><div class="s">' + presLabel(P) + '</div></button>' +
+    '<button class="mcard' + (tA ? ' red' : '') + '" onclick="presAbsSheet()"><div class="l">Absences</div><div class="v">' + (R ? tA + ' j' : '…') + '</div><div class="s">' + (R ? (tL ? '− ' + eur0(tL) + ' perdus' : 'aucune perte') : '') + '</div></button></div>';
   h += '<div class="mlb">Cette semaine · utilisateurs</div>' + (act.length ? act.map(u => mUserRow(u, true)).join('') : '<div class="mmt" style="padding:6px 4px;color:var(--muted)">Aucun utilisateur.</div>');
   if (AD.links.length) h += '<div class="mlb">Externes</div>' + AD.links.map(mLinkRow).join('');
   let look = '';
   if (cmd) look += mGo('box-seam', cmd + ' matériel' + (cmd > 1 ? 's' : '') + ' à commander', "aTab('suivi')", 'var(--warn-ink)');
   np.forEach(f => { const u = AD.users.find(x => x.slug === f.slug); look += mGo('receipt', esc(f.nume) + ' · ' + esc(f.numar) + ' non payée', u ? 'mUser(' + u.id + ')' : '', 'var(--warn-ink)'); });
-  look += mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
+  look += mGo('calendar-check', 'Présences', "aTab('pres')") + mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
   h += '<div class="mlb">À regarder</div>' + look;
   $('a-mh').innerHTML = h;
   const ad = AD.users.filter(u => u.esteAdmin), co = AD.users.filter(u => u.rol === 'colab');
@@ -1875,6 +1917,116 @@ function mUser(id) {
   h += mIt('trash3', 'Supprimer définitivement', 'aDelUser(' + u.id + ')', 1);
   mOpen(h);
 }
+/* ---- prezență și absențe (angajați) ---- */
+const PR = { per: 'm', month: null, sel: null };
+const eur0 = n => Math.round(+n || 0).toLocaleString('fr-BE') + ' €';
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const PRES_TIP = { conge: 'congé', maladie: 'maladie' };
+function presLoad(cb) {
+  const an = (PR.month || today()).slice(0, 4);
+  cached('pres:' + an, 'getPresences', [an], d => { AD.pres = d; mRender(); if (cb) cb(); }).catch(() => {});
+}
+// sărbători legale în Belgia
+function feries(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+    h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1, P = new Date(y, mo - 1, da);
+  const add = n => { const x = new Date(P); x.setDate(x.getDate() + n); return dstr(x); };
+  return [y + '-01-01', add(1), y + '-05-01', add(39), add(50), y + '-07-21', y + '-08-15', y + '-11-01', y + '-11-11', y + '-12-25'];
+}
+function presRange(p) {
+  const t = AD.pres ? AD.pres.today : today(), d = new Date(t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10));
+  if (p === 's') { const x = new Date(d); x.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const y = new Date(x); y.setDate(x.getDate() + 6); return [dstr(x), dstr(y)]; }
+  if (p === 'a') return [t.slice(0, 4) + '-01-01', t.slice(0, 4) + '-12-31'];
+  if (p && p.length === 7) { const e = new Date(+p.slice(0, 4), +p.slice(5, 7), 0); return [p + '-01', dstr(e)]; }
+  return [t.slice(0, 7) + '-01', dstr(new Date(d.getFullYear(), d.getMonth() + 1, 0))];
+}
+function presLabel(p) {
+  const t = AD.pres ? AD.pres.today : today();
+  return p === 's' ? 'semaine ' + isoWeek(t).sapt : p === 'a' ? t.slice(0, 4) : MOIS[+t.slice(5, 7) - 1];
+}
+// zi lipsă = zi lucrătoare (L–V, fără sărbători) fără pontaj, de la crearea contului până ieri
+function presDayType(u, ds, today_, fer) {
+  const [y, m, d] = ds.split('-').map(Number), wd = new Date(y, m - 1, d).getDay();
+  if ((u.zile[ds] || 0) > 0) return 'w';
+  if (wd === 0 || wd === 6 || fer.includes(ds) || ds >= today_ || (u.data && ds < u.data)) return 'f';
+  return u.marks[ds] || 'a';
+}
+function presCalc(range) {
+  const [from, to] = range, T = AD.pres.today, cache = {};
+  const fer = y => cache[y] || (cache[y] = feries(y));
+  return AD.pres.users.map(u => {
+    const r = { u, h: 0, zw: 0, abs: [], just: [], lost: 0 };
+    for (let d = new Date(from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)); dstr(d) <= to; d.setDate(d.getDate() + 1)) {
+      const ds = dstr(d), t = presDayType(u, ds, T, fer(d.getFullYear()));
+      if (t === 'w') { r.h += u.zile[ds]; r.zw++; } else if (t === 'a') r.abs.push(ds); else if (t !== 'f') r.just.push([ds, t]);
+    }
+    r.h = r2(r.h); r.lost = r.abs.length * 8 * u.tH;
+    return r;
+  });
+}
+const presD = ds => jour(ds).slice(0, 3) + ' ' + +ds.slice(8) + '/' + ds.slice(5, 7);
+function presAbsSheet() {
+  if (!AD.pres) return;
+  const R = presCalc(presRange(PR.per)).filter(r => r.abs.length || r.just.length);
+  mOpen('<div class="t">Absences · ' + presLabel(PR.per) + '</div><div class="s">Jour manquant = 8 h × tarif horaire</div>' +
+    (R.length ? R.map(r => '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;font-weight:800"><span>' + esc(r.u.nume) + ' · ' + r.abs.length + ' j</span><span style="color:var(--danger)">' + (r.lost ? '− ' + eur0(r.lost) : '0 €') + '</span></div>' +
+      '<div class="s" style="margin:0">' + r.abs.length + ' × 8 h × ' + r.u.tH + ' €</div>' +
+      (PR.per === 'a' && r.abs.length > 12 ? '' : r.abs.map(d => '<span class="ppill">' + presD(d) + '</span>').join('')) +
+      r.just.map(([d, t]) => '<span class="ppill ' + t + '">' + presD(d) + ' · ' + PRES_TIP[t] + '</span>').join('') + '</div>').join('')
+      : '<div class="s" style="padding:14px 0">Personne n\'a manqué.</div>') +
+    '<button class="it" onclick="mClose();aTab(\'pres\')"><i class="bi bi-calendar-check"></i>Ouvrir Présences</button>');
+}
+function presHrsSheet() {
+  if (!AD.pres) return;
+  const R = presCalc(presRange(PR.per));
+  mOpen('<div class="t">Heures · ' + presLabel(PR.per) + '</div>' + R.map(r => '<div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-weight:700"><span>' + esc(r.u.nume) + ' <span class="s">· ' + r.zw + ' j</span></span><span>' + mh(r.h) + '</span></div>').join(''));
+}
+function aPres() {
+  if (!PR.month) PR.month = (AD.pres ? AD.pres.today : today()).slice(0, 7);
+  if (!AD.pres || String(AD.pres.an) !== PR.month.slice(0, 4)) { $('a-pres').innerHTML = '<div class="empty"><i class="bi bi-hourglass-split"></i><strong>Chargement…</strong></div>'; return presLoad(aPresRender); }
+  aPresRender();
+}
+function presMove(n) { const [y, m] = PR.month.split('-').map(Number), d = new Date(y, m - 1 + n, 1); PR.month = dstr(d).slice(0, 7); aPres(); }
+function aPresRender() {
+  if (!$('a-view-pres').classList.contains('active') || !AD.pres) return;
+  const R = presCalc(presRange(PR.month)), M = PR.month;
+  if (!R.length) { $('a-pres').innerHTML = '<div class="empty"><i class="bi bi-people"></i><strong>Aucun employé</strong><span>Les présences concernent les utilisateurs (pas votre compte ni les collaborateurs).</span></div>'; return; }
+  if (!R.some(r => r.u.slug === PR.sel)) PR.sel = R[0].u.slug;
+  const sel = R.find(r => r.u.slug === PR.sel), u = sel.u;
+  const th = R.reduce((x, r) => x + r.h, 0), na = R.reduce((x, r) => x + r.abs.length, 0), lo = R.reduce((x, r) => x + r.lost, 0), zw = R.reduce((x, r) => x + r.zw, 0);
+  const pct = zw + na ? Math.round(zw / (zw + na) * 100) : 100;
+  const [y, m] = M.split('-').map(Number), first = (new Date(y, m - 1, 1).getDay() + 6) % 7, nd = new Date(y, m, 0).getDate(), fer = feries(y);
+  let cal = '<div class="pres-cal">' + ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => '<div class="hd">' + x + '</div>').join('') + '<div class="x"></div>'.repeat(first);
+  for (let d = 1; d <= nd; d++) {
+    const ds = M + '-' + pad(d), t = presDayType(u, ds, AD.pres.today, fer), click = t === 'a' || t === 'conge' || t === 'maladie';
+    cal += '<div class="' + t + '"' + (click ? ' onclick="presCycle(\'' + ds + '\')" title="Absent → congé → maladie"' : '') + '>' + d + (t === 'w' ? '<small>' + fh(u.zile[ds]) + 'h</small>' : t === 'conge' ? '<small>congé</small>' : t === 'maladie' ? '<small>maladie</small>' : fer.includes(ds) ? '<small>férié</small>' : '') + '</div>';
+  }
+  cal += '</div>';
+  const det = sel.abs.map(d => [d, 'a']).concat(sel.just).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  $('a-pres').innerHTML =
+    '<div class="section-head" style="margin-top:0"><div><h3>Présences · ' + MOIS[m - 1] + ' ' + y + '</h3><span>Jour manquant = jour ouvrable sans pointage · 8 h × tarif</span></div>' +
+    '<div class="d-flex gap-1"><button class="icon-btn" onclick="presMove(-1)" aria-label="Mois précédent"><i class="bi bi-chevron-left"></i></button><button class="icon-btn" onclick="PR.month=null;aPres()" aria-label="Ce mois-ci"><i class="bi bi-calendar-event"></i></button><button class="icon-btn" onclick="presMove(1)" aria-label="Mois suivant"><i class="bi bi-chevron-right"></i></button></div></div>' +
+    '<div class="pres-kp"><div><b>' + mh(th) + '</b><span>heures employés</span></div><div><b style="color:var(--danger)">' + na + ' j</b><span>absences</span></div><div><b style="color:var(--danger)">' + (lo ? '− ' + eur0(lo) : '0 €') + '</b><span>perdu</span></div><div><b>' + pct + ' %</b><span>présence</span></div></div>' +
+    '<div class="pres-box" style="overflow-x:auto"><table class="pres-tbl"><thead><tr><th>Employé</th><th>Tarif</th><th>Jours travaillés</th><th>Heures</th><th>Absences</th><th>Congé / maladie</th><th>Perdu</th></tr></thead><tbody>' +
+    R.map(r => '<tr class="' + (r.u.slug === PR.sel ? 'sel' : '') + '" onclick="PR.sel=\'' + esc(r.u.slug) + '\';aPresRender()"><td><b>' + esc(r.u.nume) + '</b></td><td>' + r.u.tH + ' €/h</td><td>' + r.zw + '</td><td>' + mh(r.h) + '</td><td style="color:' + (r.abs.length ? 'var(--danger)' : 'inherit') + '">' + r.abs.length + '</td><td>' + r.just.length + '</td><td style="color:' + (r.lost ? 'var(--danger)' : 'inherit') + '">' + (r.lost ? '− ' + eur0(r.lost) : '0 €') + '</td></tr>').join('') +
+    '</tbody></table></div>' +
+    '<div class="pres-grid" style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px">' +
+      '<div class="pres-box" style="padding:14px"><b>' + esc(u.nume) + ' · calendrier</b>' + cal +
+        '<div class="pres-lgd"><span><i style="background:#DDEBE3"></i>travaillé</span><span><i style="background:#F6E1DA"></i>absent</span><span><i style="background:#E3EEF7"></i>congé</span><span><i style="background:#EFEAF5"></i>maladie</span><span><i style="background:var(--chip)"></i>week-end / férié</span></div></div>' +
+      '<div class="pres-box" style="padding:14px;font-size:14px"><b>Détail ' + esc(u.nume) + '</b>' +
+        (det.length ? det.map(([d, t]) => '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>' + jour(d) + ' ' + +d.slice(8) + ' · ' + (t === 'a' ? 'absent' : PRES_TIP[t]) + '</span><span style="color:' + (t === 'a' ? 'var(--danger)' : 'var(--muted)') + '">' + (t === 'a' ? '− ' + eur0(8 * u.tH) : '0 €') + '</span></div>').join('') : '<div style="color:var(--muted);padding:10px 0">Aucune absence ce mois-ci.</div>') +
+        '<div style="color:var(--muted);font-size:12px;margin-top:10px">Cliquez sur un jour rouge du calendrier pour le marquer congé ou maladie (pas compté comme perte).</div></div>' +
+    '</div>';
+}
+function presCycle(ds) {
+  const u = AD.pres.users.find(x => x.slug === PR.sel); if (!u) return;
+  const nx = { '': 'conge', conge: 'maladie', maladie: '' }[u.marks[ds] || ''];
+  if (nx) u.marks[ds] = nx; else delete u.marks[ds];
+  aPresRender(); mRender();
+  api('setAbsence', u.slug, ds, nx).then(() => { if (LIVE) cacheSet('pres:' + AD.pres.an, AD.pres); }).catch(errBox);
+}
+
 /* ---- linkuri externe ---- */
 function aLinks() { cached('links', 'listLinks', [], aRenderLinks).catch(errBox); }
 function aRenderLinks(list) {
@@ -2214,7 +2366,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.21';
+const APP_VER = '1.22';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

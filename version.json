@@ -1,5 +1,5 @@
 {
-  "v": "1.21",
+  "v": "1.22",
   "data": "2026-12-19",
-  "note": "Externes sur téléphone : un appui ouvre directement leur application (plus d'heures ni de menu)."
+  "note": "Présences : heures des employés, absences (8 h × tarif = perte), congé / maladie, calendrier par employé. Cartes sur l'Accueil du téléphone."
 }
