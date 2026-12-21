@@ -1,5 +1,5 @@
 {
-  "v": "1.26",
-  "data": "2026-12-19",
-  "note": "Le lien ?admin demande le PIN même si un utilisateur est connecté sur cet appareil."
+  "v": "1.27",
+  "data": "2026-12-21",
+  "note": "Journal administrateur : les journées payées en espèces sont marquées ESPÈCES (jour et semaine)."
 }

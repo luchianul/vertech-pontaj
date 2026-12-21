@@ -1836,7 +1836,9 @@ function aJournalFilter() {
   let inc = 0, de = 0;
   $('a-j-stats').innerHTML = st.length ? st.map(s => {
     if (s.platit) inc += s.total; else de += s.total;
-    return '<div class="journal-card"><div class="journal-row"><div><div class="journal-date" style="text-transform:uppercase;font-weight:800">Semaine ' + s.sapt + (s.facturat ? ' · ' + esc(s.factura) : '') + '</div>' +
+    const nc = AD.jData.filter(r => r.cash && isoWeek(r.data).sapt === s.sapt).length;
+    return '<div class="journal-card"><div class="journal-row"><div><div class="journal-date" style="text-transform:uppercase;font-weight:800">Semaine ' + s.sapt + (s.facturat ? ' · ' + esc(s.factura) : '') +
+      (nc ? '<span style="font-size:10px;font-weight:800;color:var(--success);background:var(--success-soft,rgba(61,127,87,.14));padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:2px">' + (nc === s.zile ? 'ESPÈCES' : nc + ' j espèces') + '</span>' : '') + '</div>' +
       '<div style="font-size:20px;font-weight:800;color:' + (s.platit ? 'var(--success)' : 'var(--danger)') + ';margin-top:3px">' + eur(s.total) + '</div></div>' +
       '<span class="status ' + (s.platit ? 'active' : 'inactive') + '" style="height:fit-content">' + (s.platit ? '✓ PAYÉ' : 'NON PAYÉ') + '</span></div>' +
       '<div class="journal-stats" style="margin-top:12px"><div class="j-stat"><strong>' + fh(s.h) + 'h</strong><span>HEURES</span></div><div class="j-stat"><strong>' + fh(s.km) + 'km</strong><span>DIST.</span></div><div class="j-stat"><strong>' + fh(s.prk) + '€</strong><span>PARK.</span></div></div></div>';
@@ -1846,7 +1848,7 @@ function aJournalFilter() {
   $('a-j-list').innerHTML = j.length ? j.map(r => {
     const w2 = isoWeek(r.data).sapt; let pre = '';
     if (all && w2 !== last) { pre = '<div class="week-title">Semaine ' + w2 + '</div>'; last = w2; }
-    return pre + '<div class="journal-card"><div class="journal-row"><div><div class="journal-site">' + jour(r.data) + '</div><div class="journal-date"><i class="bi bi-calendar3 me-1"></i>' + esc(r.data) + '<span class="mx-2">•</span><i class="bi bi-clock me-1"></i>' + esc(r.in) + ' - ' + esc(r.out) + '</div></div>' +
+    return pre + '<div class="journal-card"' + (r.cash ? ' style="border-color:var(--success)"' : '') + '><div class="journal-row"><div><div class="journal-site">' + jour(r.data) + (r.cash ? '<span style="font-size:10px;font-weight:800;color:var(--success);background:var(--success-soft,rgba(61,127,87,.14));padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:2px">ESPÈCES</span>' : '') + '</div><div class="journal-date"><i class="bi bi-calendar3 me-1"></i>' + esc(r.data) + '<span class="mx-2">•</span><i class="bi bi-clock me-1"></i>' + esc(r.in) + ' - ' + esc(r.out) + '</div></div>' +
       '<span class="read-only"><i class="bi bi-lock-fill"></i> Lecture seule</span></div>' +
       '<div class="site-address"><i class="bi bi-geo-alt-fill me-2" style="color:var(--danger)"></i>' + (esc(r.strada) || 'Chantier non spécifié') + '</div>' +
       '<div class="journal-stats"><div class="j-stat"><strong style="color:var(--primary)">' + fh(r.ore) + 'h</strong><span>HEURES</span></div><div class="j-stat"><strong style="color:var(--danger)">' + fh(r.km) + 'km</strong><span>DIST.</span></div><div class="j-stat"><strong style="color:var(--success)">' + fh(r.parcare) + '€</strong><span>PARK.</span></div></div></div>';
@@ -2368,7 +2370,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.26';
+const APP_VER = '1.27';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
