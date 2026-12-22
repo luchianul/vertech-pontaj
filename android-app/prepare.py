@@ -33,6 +33,9 @@ if 'android:scheme="vertechpontaj"' not in s:
             '<category android:name="android.intent.category.BROWSABLE" />'
             '<data android:scheme="vertechpontaj" /></intent-filter>\n        </activity>')
     s = s.replace('</activity>', filt, 1)
+# camera pentru scanerul de documente (Suivi → Numériser)
+if 'android.permission.CAMERA' not in s:
+    s = s.replace('</manifest>', '    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>', 1)
 open(m, 'w').write(s)
 
 # 3. iconițe

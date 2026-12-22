@@ -599,6 +599,7 @@ body.live .proto-bar{display:none}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+<script src="docscan.js"></script>
 
 <script>
 /* =====================================================================
@@ -1646,12 +1647,13 @@ const SV = {
     try { navigator.clipboard.writeText(txt).then(() => toast('success', 'Liste copiée !'), manual); } catch (e) { manual(); }
   },
   photoPicker(prefix) {
-    return '<label class="btn btn-sm btn-outline-primary mt-1" style="border-radius:10px;font-weight:700"><i class="bi bi-camera-fill me-1"></i>Prendre une photo<input id="' + prefix + '-f1" type="file" accept="image/*" capture="environment" style="display:none"></label> ' +
+    return '<button type="button" id="' + prefix + '-scan" class="btn btn-sm btn-primary mt-1" style="border-radius:10px;font-weight:700"><i class="bi bi-upc-scan me-1"></i>Numériser</button> ' +
       '<label class="btn btn-sm btn-outline-secondary mt-1" style="border-radius:10px;font-weight:700"><i class="bi bi-images me-1"></i>Galerie / Fichier<input id="' + prefix + '-f2" type="file" accept="image/*" multiple style="display:none"></label><div id="' + prefix + '-ph"></div>';
   },
   bindPhotos(prefix, photos) {
     const draw = () => { $(prefix + '-ph').innerHTML = photos.map((p, k) => '<span style="position:relative;display:inline-block;margin:6px 6px 0 0"><img src="' + p.data + '" alt="" style="height:70px;border-radius:8px;border:1px solid var(--line)"><button type="button" class="sv-ico" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;color:var(--danger)" data-delphoto="' + k + '" aria-label="Retirer"><i class="bi bi-x"></i></button></span>').join(''); };
-    [prefix + '-f1', prefix + '-f2'].forEach(id => $(id).addEventListener('change', async e => { for (const f of Array.from(e.target.files || [])) photos.push(await compressPhoto(f)); e.target.value = ''; draw(); }));
+    $(prefix + '-scan').addEventListener('click', () => { if (!window.DocScan) return toast('error', 'Scanner indisponible'); DocScan.open(pages => { pages.forEach(p => photos.push(p)); draw(); }); });
+    [prefix + '-f2'].forEach(id => $(id).addEventListener('change', async e => { for (const f of Array.from(e.target.files || [])) photos.push(await compressPhoto(f)); e.target.value = ''; draw(); }));
     Swal.getPopup().addEventListener('click', e => { const x = e.target.closest('[data-delphoto]'); if (x) { photos.splice(+x.dataset.delphoto, 1); draw(); } });
   },
   addBon(chId) {
@@ -2488,7 +2490,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.32';
+const APP_VER = '1.33';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
