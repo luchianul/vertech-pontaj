@@ -410,7 +410,7 @@ body.live .proto-bar{display:none}
 #A .xp-who button{border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px}
 #A .xp-who button.on{border-color:var(--primary);background:var(--primary-soft)}
 #A .xp-who .due{font-size:12px;color:var(--danger);margin-left:6px}
-#A .xp-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#A .xp-kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 #A .xp-kp div{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:11px 13px}
 #A .xp-kp b{display:block;font-size:20px;font-weight:800}#A .xp-kp span{font-size:12px;color:var(--muted);font-weight:700}
 #A .xp-seg{display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
@@ -428,7 +428,7 @@ body.live .proto-bar{display:none}
 #A .xp-dr{display:grid;grid-template-columns:110px minmax(0,1fr) 110px 56px;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
 #A .xp-dr:last-child{border:0}
 #A .xp-fr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.8fr) auto;gap:10px;align-items:center;width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:inherit;font-size:14px;color:var(--ink);text-align:left}
-@media(max-width:700px){#A .xp-kp{grid-template-columns:1fr 1fr 1fr}#A .xp-kp b{font-size:16px}#A .xp-grid{grid-template-columns:1fr 1fr}#A .xp-dr{grid-template-columns:78px minmax(0,1fr) 48px;font-size:13px}#A .xp-dr .h{display:none}#A .xp-fr{grid-template-columns:1fr auto}}
+@media(max-width:700px){#A .xp-kp{grid-template-columns:1fr 1fr}#A .xp-kp b{font-size:16px}#A .xp-grid{grid-template-columns:1fr 1fr}#A .xp-dr{grid-template-columns:78px minmax(0,1fr) 48px;font-size:13px}#A .xp-dr .h{display:none}#A .xp-fr{grid-template-columns:1fr auto}}
 #xpm{position:fixed;inset:0;z-index:2100;display:none;align-items:center;justify-content:center;padding:20px}
 #xpm.on{display:flex}
 #xpm .bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
@@ -2103,9 +2103,9 @@ function aXpRender() {
   const p = L.find(x => x.id === XP.who);
   h += '<div class="xp-who">' + L.map(x => { const r = x.ok ? xpRest(x) : 0; return '<button class="' + (x.id === XP.who ? 'on' : '') + '" onclick="XP.who=' + x.id + ';XP.sel=null;aXpRender()">' + esc(x.nume) + (r > 0 ? '<span class="due">' + eur0(r) + '</span>' : '') + (x.ok ? '' : '<span class="due">indisponible</span>') + '</button>'; }).join('') + '</div>';
   if (!p.ok) { $('a-xp').innerHTML = h + '<div class="empty"><i class="bi bi-wifi-off"></i><strong>Son application ne répond pas</strong><span>Vérifiez le lien dans « Liens externes » ou réessayez plus tard.</span></div>'; return; }
-  const rest = xpRest(p), enc = p.weeks.filter(w => w.st === 'P').reduce((x, w) => x + w.total, 0), cash = p.weeks.filter(w => w.st === 'C').reduce((x, w) => x + w.total, 0);
+  const rest = xpRest(p), enc = p.weeks.filter(w => w.st === 'P').reduce((x, w) => x + w.total, 0);
   h += '<div class="xp-kp"><div style="' + (rest > 0 ? 'border-color:#E8C6B2' : '') + '"><b style="color:' + (rest > 0 ? '#A8483A' : 'inherit') + '">' + eur0(rest) + '</b><span>restant</span></div>' +
-    '<div><b style="color:#2F6B45">' + eur0(enc) + '</b><span>encaissé ' + an + '</span></div><div><b style="color:#2F5F86">' + eur0(cash) + '</b><span>cash ' + an + '</span></div></div>';
+    '<div><b style="color:#2F6B45">' + eur0(enc) + '</b><span>encaissé ' + an + '</span></div></div>';
   h += '<div class="xp-seg">' + [['w', 'Semaines'], ['f', 'Factures']].map(([k, l]) => '<button class="' + (XP.view === k ? 'on' : '') + '" onclick="XP.view=\'' + k + '\';aXpRender()">' + l + '</button>').join('') +
     '<span style="font-size:12px;color:var(--muted);margin-left:4px">' + (XP.view === 'w' ? 'Touchez une semaine pour voir les heures jour par jour.' : 'Touchez une facture pour voir ses semaines.') + '</span></div>';
   if (XP.view === 'w') {
@@ -2488,7 +2488,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.30';
+const APP_VER = '1.31';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
