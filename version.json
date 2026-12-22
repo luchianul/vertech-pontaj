@@ -1,5 +1,5 @@
 {
-  "v": "1.28",
+  "v": "1.29",
   "data": "2026-12-22",
-  "note": "Nouvel onglet « Paiements externes » : semaines payées / cash / restantes, heures par jour et factures des applications externes (lecture seule)."
+  "note": "Paiements externes : les heures d'une semaine ou d'une facture s'ouvrent dans une fenêtre (bouton X pour fermer)."
 }
