@@ -406,6 +406,29 @@ body.live .proto-bar{display:none}
 #A .pres-lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
 #A .pres-lgd i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 @media(max-width:700px){#A .pres-kp{grid-template-columns:1fr 1fr}#A .pres-grid{grid-template-columns:1fr!important}}
+#A .xp-who{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#A .xp-who button{border:1px solid var(--border);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px}
+#A .xp-who button.on{border-color:var(--primary);background:var(--primary-soft)}
+#A .xp-who .due{font-size:12px;color:var(--danger);margin-left:6px}
+#A .xp-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#A .xp-kp div{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:11px 13px}
+#A .xp-kp b{display:block;font-size:20px;font-weight:800}#A .xp-kp span{font-size:12px;color:var(--muted);font-weight:700}
+#A .xp-seg{display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+#A .xp-seg button{border:1px solid var(--border);background:var(--card);color:var(--muted);border-radius:10px;padding:7px 16px;font:inherit;font-weight:700;font-size:14px}
+#A .xp-seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#A .xp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+#A .xp-wk{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:11px 12px;text-align:left;font:inherit;color:var(--ink)}
+#A .xp-wk.sel{outline:2px solid var(--primary)}
+#A .xp-wk .t{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:12px;color:var(--muted);font-weight:700}
+#A .xp-wk .a{font-size:20px;font-weight:800;margin:4px 0 2px}
+#A .xp-wk .m{font-size:12px;color:var(--muted)}
+#A .xp-st{font-size:10px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px}
+#A .xp-R{background:#F6E1DA;color:#A8483A}#A .xp-P{background:#DDEBE3;color:#2F6B45}#A .xp-C{background:#DCE9F4;color:#2F5F86}#A .xp-E{background:var(--chip);color:var(--muted)}#A .xp-X{background:#FBEFD5;color:#8A5A10}
+#A .xp-det{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+#A .xp-dr{display:grid;grid-template-columns:110px minmax(0,1fr) 110px 56px;gap:10px;font-size:14px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+#A .xp-dr:last-child{border:0}
+#A .xp-fr{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.8fr) auto;gap:10px;align-items:center;width:100%;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:8px;font:inherit;font-size:14px;color:var(--ink);text-align:left}
+@media(max-width:700px){#A .xp-kp{grid-template-columns:1fr 1fr 1fr}#A .xp-kp b{font-size:16px}#A .xp-grid{grid-template-columns:1fr 1fr}#A .xp-dr{grid-template-columns:78px minmax(0,1fr) 48px;font-size:13px}#A .xp-dr .h{display:none}#A .xp-fr{grid-template-columns:1fr auto}}
 #msh{position:fixed;inset:0;z-index:2000;display:none}
 #msh .bg{position:absolute;inset:0;background:rgba(0,0,0,.4)}
 #msh .pn{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .22s}
@@ -442,6 +465,7 @@ body.live .proto-bar{display:none}
       <button class="nav-btn" data-view="linkuri" onclick="aTab('linkuri')"><i class="bi bi-link-45deg"></i><span>Liens externes</span></button>
       <button class="nav-btn" data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i><span>Suivi chantiers</span><span class="nav-badge" data-badge="suivi"></span></button>
       <button class="nav-btn" data-view="pres" onclick="aTab('pres')"><i class="bi bi-calendar-check"></i><span>Présences</span></button>
+      <button class="nav-btn" data-view="extpay" onclick="aTab('extpay')"><i class="bi bi-receipt"></i><span>Paiements externes</span></button>
       <button class="nav-btn" data-view="finante" onclick="aTab('finante')"><i class="bi bi-cash-coin"></i><span>Contrôle financier</span></button>
       <button class="nav-btn" data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i><span>Mon pointage</span></button>
     </nav>
@@ -551,6 +575,7 @@ body.live .proto-bar{display:none}
       <section id="a-view-suivi" class="view"><div id="a-suivi-root"></div></section>
       <section id="a-view-finante" class="view"><div id="a-fin"></div></section>
       <section id="a-view-pres" class="view"><div id="a-pres"></div></section>
+      <section id="a-view-extpay" class="view"><div id="a-xp"></div></section>
     </div>
   </main>
 
@@ -992,6 +1017,19 @@ const S = {
       return { slug: u.slug, nume: u.nume, tH: (DB.tarife[u.slug] || {}).tH || 30, data: u.data, zile, marks: { ...(DB.abs[u.slug] || {}) } }; }) };
   },
   setAbsence(slug, data, tip) { DB.abs = DB.abs || {}; const m = DB.abs[slug] = DB.abs[slug] || {}; if (tip) m[data] = tip; else delete m[data]; return true; },
+  getExtPay(an) {
+    const mk = (w, st, h, tH, cash) => { const days = []; const n = w === isoWeek(today()).sapt ? 2 : 5;
+      for (let i = 0; i < n; i++) { const j4 = new Date(+an, 0, 4), d = new Date(j4); d.setDate(j4.getDate() - ((j4.getDay() + 6) % 7) + (w - 1) * 7 + i);
+        days.push([dstr(d), ['Cardinal College', 'Sloesveldstraat 40', 'Av. des Arts 20', 'Rue de Seneffe 1', 'Bd du Souverain 165'][(w + i) % 5], '07:30', '16:30', r2(h / n), 0, !!cash]); }
+      return { w, h, km: 0, prk: 0, total: r2(h * tH), st, days: days.reverse() }; };
+    const cur = isoWeek(today()).sapt;
+    return DB.links.map((l, i) => i ? { id: l.id, nume: l.nume, ok: true,
+        weeks: [mk(cur, 'E', 18, 34), mk(cur - 1, 'R', 45, 34), mk(cur - 2, 'R', 43, 34), mk(cur - 3, 'P', 44, 34), mk(cur - 4, 'C', 40, 30, 1)],
+        facts: [{ nom: '2026-14', weeks: [cur - 2, cur - 1], total: r2(88 * 34), avans: 800, paid: false }, { nom: '2026-13', weeks: [cur - 3], total: r2(44 * 34), avans: r2(44 * 34), paid: true }] }
+      : { id: l.id, nume: l.nume, ok: true,
+        weeks: [mk(cur, 'E', 18.5, 30), mk(cur - 1, 'R', 43, 30), mk(cur - 2, 'C', 44, 20, 1), mk(cur - 3, 'C', 44.5, 20, 1), mk(cur - 4, 'P', 43.5, 30), mk(cur - 5, 'P', 43, 30), mk(cur - 6, 'P', 37, 30), mk(cur - 7, 'P', 34.5, 30)],
+        facts: [{ nom: 'Facture 29', weeks: [cur - 4], total: 1305, avans: 1305, paid: true }, { nom: 'Facture 28', weeks: [cur - 5], total: 1290, avans: 1290, paid: true }, { nom: 'Facture 27', weeks: [cur - 7, cur - 6], total: 2145, avans: 2145, paid: true }] });
+  },
   getSemaine() {
     const t = today(), W = isoWeek(t), same = ds => { const x = isoWeek(ds); return x.an === W.an && x.sapt === W.sapt; };
     const users = DB.users.filter(u => u.rol !== 'colab').map(u => { const L = (DB.jurnal[u.slug] || []).filter(r => same(r.data)); return { slug: u.slug, h: r2(L.reduce((s, r) => s + (+r.ore || 0), 0)), d: L.length }; });
@@ -1668,7 +1706,7 @@ function aTab(view) {
   document.querySelectorAll('#A .view').forEach(v => v.classList.remove('active'));
   const t = $('a-view-' + view); if (t) t.classList.add('active');
   document.querySelectorAll('#A .nav-btn[data-view],#A .mobile-nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-  $('a-title').innerText = { home: 'Accueil', users: 'Utilisateurs', journal: 'Journal utilisateur', linkuri: 'Liens externes', suivi: 'Suivi chantiers', santiere: 'Chantiers', finante: 'Contrôle financier', pres: 'Présences' }[view] || 'Administration';
+  $('a-title').innerText = { home: 'Accueil', users: 'Utilisateurs', journal: 'Journal utilisateur', linkuri: 'Liens externes', suivi: 'Suivi chantiers', santiere: 'Chantiers', finante: 'Contrôle financier', pres: 'Présences', extpay: 'Paiements externes' }[view] || 'Administration';
   if (view === 'users' && innerWidth <= 700) $('a-title').innerText = 'Équipe';
   if (view === 'home') mWeek();
   if (view === 'linkuri') aLinks();
@@ -1677,6 +1715,7 @@ function aTab(view) {
   if (view === 'santiere') aSant();
   if (view === 'finante') aFin();
   if (view === 'pres') aPres();
+  if (view === 'extpay') aXp();
   window.scrollTo(0, 0);
 }
 function aLogout() {
@@ -1888,7 +1927,7 @@ function mRender() {
   let look = '';
   if (cmd) look += mGo('box-seam', cmd + ' matériel' + (cmd > 1 ? 's' : '') + ' à commander', "aTab('suivi')", 'var(--warn-ink)');
   np.forEach(f => { const u = AD.users.find(x => x.slug === f.slug); look += mGo('receipt', esc(f.nume) + ' · ' + esc(f.numar) + ' non payée', u ? 'mUser(' + u.id + ')' : '', 'var(--warn-ink)'); });
-  look += mGo('calendar-check', 'Présences', "aTab('pres')") + mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
+  look += mGo('calendar-check', 'Présences', "aTab('pres')") + (AD.links.length ? mGo('receipt', 'Paiements externes', "aTab('extpay')") : '') + mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
   h += '<div class="mlb">À regarder</div>' + look;
   $('a-mh').innerHTML = h;
   const ad = AD.users.filter(u => u.esteAdmin), co = AD.users.filter(u => u.rol === 'colab');
@@ -2029,6 +2068,58 @@ function presCycle(ds) {
   if (nx) u.marks[ds] = nx; else delete u.marks[ds];
   aPresRender(); mRender();
   api('setAbsence', u.slug, ds, nx).then(() => { if (LIVE) cacheSet('pres:' + AD.pres.an, AD.pres); }).catch(errBox);
+}
+
+/* ---- plățile externilor (citire din aplicațiile lor) ---- */
+const XP = { an: null, who: null, view: 'w', sel: null, data: null };
+const XP_ST = { R: 'restant', P: 'encaissé', C: 'cash', E: 'en cours' };
+const XP_COL = { R: '#A8483A', P: '#2F6B45', C: '#2F5F86', E: 'var(--ink)' };
+function xpDates(an, w) {
+  const j4 = new Date(an, 0, 4), mon = new Date(j4); mon.setDate(j4.getDate() - ((j4.getDay() + 6) % 7) + (w - 1) * 7);
+  const fri = new Date(mon); fri.setDate(mon.getDate() + 4);
+  const f = d => pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+  return f(mon) + '–' + f(fri);
+}
+const xpRest = p => p.weeks.filter(w => w.st === 'R').reduce((x, w) => x + w.total, 0) - p.facts.filter(f => !f.paid && f.weeks.some(n => (p.weeks.find(w => w.w === n) || {}).st === 'R')).reduce((x, f) => x + f.avans, 0);
+function aXp() {
+  if (!XP.an) XP.an = String(isoWeek(today()).an);
+  if (!XP.data) $('a-xp').innerHTML = '<div class="empty"><i class="bi bi-hourglass-split"></i><strong>Lecture des applications externes…</strong><span>Cela peut prendre quelques secondes.</span></div>';
+  cached('xp:' + XP.an, 'getExtPay', [XP.an], d => { XP.data = d; aXpRender(); }).catch(e => { if (!XP.data) $('a-xp').innerHTML = '<div class="empty"><i class="bi bi-wifi-off"></i><strong>Lecture impossible</strong><span>' + esc(e.message || e) + '</span></div>'; });
+}
+function aXpRender() {
+  if (!$('a-view-extpay').classList.contains('active')) return;
+  const L = XP.data || [], an = +XP.an;
+  const years = [an - 1, an, an + 1].filter(y => y <= isoWeek(today()).an);
+  let h = '<div class="section-head" style="margin-top:0"><div><h3>Paiements externes</h3><span><i class="bi bi-eye"></i> Lecture seule · données de leurs applications</span></div>' +
+    '<select class="form-select form-select-sm" style="width:auto;border-radius:10px;font-weight:700" onchange="XP.an=this.value;XP.data=null;XP.sel=null;aXp()">' + years.map(y => '<option' + (y === an ? ' selected' : '') + '>' + y + '</option>').join('') + '</select></div>';
+  if (!L.length) { $('a-xp').innerHTML = h + '<div class="empty"><i class="bi bi-link-45deg"></i><strong>Aucune application externe</strong><span>Ajoutez le lien de leur application dans « Liens externes ».</span></div>'; return; }
+  if (!L.some(p => p.id === XP.who)) XP.who = L[0].id;
+  const p = L.find(x => x.id === XP.who);
+  h += '<div class="xp-who">' + L.map(x => { const r = x.ok ? xpRest(x) : 0; return '<button class="' + (x.id === XP.who ? 'on' : '') + '" onclick="XP.who=' + x.id + ';XP.sel=null;aXpRender()">' + esc(x.nume) + (r > 0 ? '<span class="due">' + eur0(r) + '</span>' : '') + (x.ok ? '' : '<span class="due">indisponible</span>') + '</button>'; }).join('') + '</div>';
+  if (!p.ok) { $('a-xp').innerHTML = h + '<div class="empty"><i class="bi bi-wifi-off"></i><strong>Son application ne répond pas</strong><span>Vérifiez le lien dans « Liens externes » ou réessayez plus tard.</span></div>'; return; }
+  const rest = xpRest(p), enc = p.weeks.filter(w => w.st === 'P').reduce((x, w) => x + w.total, 0), cash = p.weeks.filter(w => w.st === 'C').reduce((x, w) => x + w.total, 0);
+  h += '<div class="xp-kp"><div style="' + (rest > 0 ? 'border-color:#E8C6B2' : '') + '"><b style="color:' + (rest > 0 ? '#A8483A' : 'inherit') + '">' + eur0(rest) + '</b><span>restant</span></div>' +
+    '<div><b style="color:#2F6B45">' + eur0(enc) + '</b><span>encaissé ' + an + '</span></div><div><b style="color:#2F5F86">' + eur0(cash) + '</b><span>cash ' + an + '</span></div></div>';
+  h += '<div class="xp-seg">' + [['w', 'Semaines'], ['f', 'Factures']].map(([k, l]) => '<button class="' + (XP.view === k ? 'on' : '') + '" onclick="XP.view=\'' + k + '\';aXpRender()">' + l + '</button>').join('') +
+    '<span style="font-size:12px;color:var(--muted);margin-left:4px">' + (XP.view === 'w' ? 'Touchez une semaine pour voir les heures jour par jour.' : 'Touchez une facture pour voir ses semaines.') + '</span></div>';
+  if (XP.view === 'w') {
+    h += p.weeks.length ? '<div class="xp-grid">' + p.weeks.map(w => { const inv = p.facts.find(f => f.weeks.includes(w.w));
+      return '<button class="xp-wk' + (XP.sel === w.w ? ' sel' : '') + '" onclick="XP.sel=XP.sel===' + w.w + '?null:' + w.w + ';aXpRender()"><div class="t"><span>S.' + w.w + ' · ' + xpDates(an, w.w) + '</span><span class="xp-st xp-' + w.st + '">' + XP_ST[w.st] + '</span></div>' +
+        '<div class="a" style="color:' + XP_COL[w.st] + '">' + eur(w.total) + '</div><div class="m"><i class="bi bi-clock"></i> ' + fh(w.h) + ' h' + (w.km ? ' · ' + fh(w.km) + ' km' : '') + (w.prk ? ' · P ' + fh(w.prk) + ' €' : '') + (inv ? ' · ' + esc(inv.nom) : '') + '</div></button>'; }).join('') + '</div>'
+      : '<div class="empty"><i class="bi bi-calendar-x"></i><strong>Aucune semaine en ' + an + '</strong></div>';
+    const w = p.weeks.find(x => x.w === XP.sel);
+    if (w) { const inv = p.facts.find(f => f.weeks.includes(w.w));
+      h += '<div class="xp-det" id="xp-det"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b>Semaine ' + w.w + ' · ' + fh(w.h) + ' h = ' + eur(w.total) + ' <span class="xp-st xp-' + w.st + '" style="margin-left:6px">' + XP_ST[w.st] + '</span>' + (inv ? ' <span style="font-size:12px;color:var(--muted);margin-left:4px">' + esc(inv.nom) + '</span>' : '') + '</b>' +
+        '<button class="icon-btn" onclick="XP.sel=null;aXpRender()" aria-label="Fermer"><i class="bi bi-x-lg"></i></button></div>' +
+        w.days.map(d => '<div class="xp-dr"><span>' + jour(d[0]).slice(0, 3) + ' ' + d[0].slice(8) + '/' + d[0].slice(5, 7) + (d[6] ? ' <span class="xp-st xp-C">cash</span>' : '') + '</span><span style="color:var(--primary);overflow-wrap:anywhere">' + (esc(d[1]) || '—') + (d[5] ? ' <span style="color:var(--muted)">· ' + fh(d[5]) + ' km</span>' : '') + '</span><span class="h" style="color:var(--muted)">' + esc(d[2]) + '–' + esc(d[3]) + '</span><b style="text-align:right">' + fh(d[4]) + ' h</b></div>').join('') + '</div>'; }
+  } else {
+    const F = p.facts.slice().sort((a, b) => Math.max(...b.weeks) - Math.max(...a.weeks));
+    h += F.length ? F.map(f => { const part = !f.paid && f.avans > 0;
+      return '<button class="xp-fr" onclick="XP.view=\'w\';XP.sel=' + f.weeks[f.weeks.length - 1] + ';aXpRender();setTimeout(()=>{const e=$(\'xp-det\');if(e)e.scrollIntoView({behavior:\'smooth\',block:\'center\'})},50)"><b>' + esc(f.nom) + '</b><span style="color:var(--muted)">' + f.weeks.map(n => 'S.' + n).join(' + ') + '</span><b>' + eur(f.total) + '</b>' +
+        '<span class="xp-st ' + (f.paid ? 'xp-P' : part ? 'xp-X' : 'xp-R') + '" style="justify-self:end">' + (f.paid ? 'payée' : part ? 'acompte ' + eur0(f.avans) + ' · reste ' + eur0(f.total - f.avans) : 'à payer') + '</span></button>'; }).join('')
+      : '<div class="empty"><i class="bi bi-receipt"></i><strong>Aucune facture en ' + an + '</strong></div>';
+  }
+  $('a-xp').innerHTML = h;
 }
 
 /* ---- linkuri externe ---- */
@@ -2370,7 +2461,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.27';
+const APP_VER = '1.28';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

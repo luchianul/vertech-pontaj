@@ -199,7 +199,7 @@ function who_(token) {
 }
 
 const PUBLIC_FN = ['loginAdmin', 'loginLink'];
-const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti', 'getSemaine', 'getPresences', 'setAbsence',
+const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSantier', 'deleteSantierDays', 'listUsers', 'createUser', 'deactivateUser', 'reactivateUser', 'deleteUser', 'regenLink', 'setTarife', 'setTaburi', 'getStatsToti', 'getSemaine', 'getPresences', 'setAbsence', 'getExtPay',
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'unmarkWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
@@ -348,6 +348,57 @@ function extDate_(d) {
   if (x) return x[1] + '-' + p(x[2]) + '-' + p(x[3]);
   if ((x = d.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/))) return x[3] + '-' + p(x[2]) + '-' + p(x[1]);
   return '';
+}
+function extPay_(an) {
+  const list = all_('links').map(l => ({ l: l, u: extUrl_(l) })).filter(x => x.u);
+  if (!list.length) return [];
+  const reqs = [];
+  list.forEach(x => [['getAppData', [an]], ['getFacturiGS', []], ['getFacturi', [an]]].forEach(c =>
+    reqs.push({ url: x.u, method: 'post', contentType: 'text/plain;charset=utf-8', payload: JSON.stringify({ fn: c[0], args: c[1] }), muteHttpExceptions: true, followRedirects: true })));
+  let resp = [];
+  try { resp = UrlFetchApp.fetchAll(reqs); } catch (e) { resp = []; }
+  const body = i => { try { const j = JSON.parse(resp[i].getContentText()); if (j.error || j.ok === false) return null; return j.data !== undefined ? j.data : (j.result !== undefined ? j.result : j); } catch (e) { return null; } };
+  const nr = v => parseFloat(String(v === undefined || v === null ? '' : v).replace(',', '.')) || 0;
+  const r2 = x => Math.round(x * 100) / 100;
+  const W = isoWeek_(today_());
+  return list.map((x, k) => {
+    const d = body(k * 3), fGS = body(k * 3 + 1), fIo = body(k * 3 + 2);
+    if (!d || !Array.isArray(d.istoric)) return { id: x.l.id, nume: x.l.nume, ok: false, weeks: [], facts: [] };
+    const weeks = {};
+    d.istoric.forEach(r => {
+      const ds = extDate_(r[1]); if (!ds) return;
+      const w = isoWeek_(ds); if (String(w.an) !== an) return;
+      const eTime = r.length <= 12 && isNaN(parseFloat(r[11]));
+      const prk = eTime ? 0 : nr(r[9]), tH = eTime ? nr(r[9]) : nr(r[10]), tK = eTime ? nr(r[10]) : nr(r[11]);
+      const ore = nr(r[5]), km = nr(r[6]), cash = String(r[8]).toLowerCase() === 'true';
+      const o = weeks[w.sapt] = weeks[w.sapt] || { w: w.sapt, h: 0, km: 0, prk: 0, total: 0, nCash: 0, days: [] };
+      o.h += ore; o.km += km; o.prk += prk; o.total += ore * tH + km * tK + prk; if (cash) o.nCash++;
+      o.days.push([ds, String(r[4] || ''), String(r[2] || ''), String(r[3] || ''), r2(ore), r2(km), cash]);
+    });
+    const paid = {};
+    (d.statistici || []).forEach(s => {
+      if (String(s[7]) !== an && String(s[7]) !== String(+an)) return;
+      if (s.slice(8).some(v => String(v).trim().toLowerCase() === 'platit')) paid[+s[6]] = true;
+    });
+    const wl = Object.values(weeks).map(o => {
+      o.days.sort((a, b) => a[0] < b[0] ? 1 : -1);
+      const st = paid[o.w] ? 'P' : (o.days.length && o.nCash === o.days.length) ? 'C' : (+an === W.an && o.w === W.sapt) ? 'E' : 'R';
+      return { w: o.w, h: r2(o.h), km: r2(o.km), prk: r2(o.prk), total: r2(o.total), st: st, days: o.days };
+    }).sort((a, b) => b.w - a.w);
+    const have = {}; wl.forEach(o => { have[o.w] = o; });
+    let facts = [];
+    if (Array.isArray(fGS) && fGS.length && fGS[0] && typeof fGS[0] === 'object' && !Array.isArray(fGS[0])) {
+      facts = fGS.map(f => ({ nom: String(f.nom || ''), weeks: (f.saptamani || []).map(Number), total: r2(nr(f.totalC)), avans: r2(nr(f.avans)), st: '' }));
+    } else if (Array.isArray(fIo)) {
+      facts = fIo.filter(r => Array.isArray(r) && String(r[7]) === an).map(r => ({ nom: String(r[1] || ''), weeks: String(r[2] || '').split(/[,;+ ]+/).map(Number).filter(Boolean),
+        total: r2(nr(r[6])), avans: r2(nr(r[10])), st: String(r[11] || '') }));
+    }
+    facts = facts.filter(f => f.weeks.some(w => have[w])).map(f => {
+      const allPaid = f.st.toLowerCase() === 'platit' || f.weeks.every(w => have[w] && have[w].st === 'P');
+      return { nom: f.nom, weeks: f.weeks.sort((a, b) => a - b), total: f.total, avans: allPaid ? f.total : Math.min(f.avans, f.total), paid: allPaid };
+    });
+    return { id: x.l.id, nume: x.l.nume, ok: true, weeks: wl, facts: facts };
+  });
 }
 function extFetch_(an, links) {
   const cache = CacheService.getScriptCache(), key = 'exti2_' + an;
@@ -662,6 +713,16 @@ const API = {
     remove_('abs', r => r.slug === slug && r.data === data);
     if (tip) append_('abs', { slug: slug, data: data, tip: tip });
     return true;
+  },
+
+  // plățile externilor (eTime, Pontaj Ioan): săptămâni, zile, facturi — doar citire
+  getExtPay: function (an) {
+    an = String(an || today_().substring(0, 4));
+    const cache = CacheService.getScriptCache(), key = 'extpay1_' + an, hit = cache.get(key);
+    if (hit) return json_(hit, []);
+    const out = extPay_(an);
+    try { cache.put(key, JSON.stringify(out), 300); } catch (e) {}
+    return out;
   },
 
   /* ---- linkuri externe ---- */
