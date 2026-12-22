@@ -203,7 +203,7 @@ const ADMIN_FN = ['santierNames', 'getSantiereToti', 'hideSantier', 'unhideSanti
                   'listLinks', 'addLink', 'editLink', 'delLink', 'getFinante', 'suiviList', 'saveFin', 'delFin', 'addMats', 'attachMat', 'delMat', 'logoutAdmin'];
 const SELF_FN = ['getUser', 'getTarife', 'getTaburi', 'getAppData', 'saveDay', 'deleteDay', 'markWeekPaid', 'unmarkWeekPaid', 'getFacturi', 'createFactura',
                  'editFactura', 'deleteFactura', 'setAvans', 'getSantiere']; // primul argument = slug-ul utilizatorului
-const SUIVI_FN = ['getSuivi', 'suiviCount', 'createChantier', 'addBon', 'delChantier', 'addItem', 'modItem', 'delItem'];
+const SUIVI_FN = ['getSuivi', 'suiviCount', 'createChantier', 'addBon', 'delBon', 'delChantier', 'addItem', 'modItem', 'delItem'];
 
 function dispatch_(fn, args, token) {
   if (!Object.prototype.hasOwnProperty.call(API, fn)) throw new Error('Fonction inconnue : ' + fn);
@@ -770,6 +770,13 @@ const API = {
     const c = all_('ch').find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
     const azi = today_(), bons = json_(c.bons, []);
     bons.push({ url: pdfFromPhotos_('Bon de livraison – ' + c.nume + ' – ' + azi, 'Bon - ' + c.nume + ' - ' + azi, 'Pontaj - Bons de livraison', photos), date: azi, n: photos.length });
+    c.bons = JSON.stringify(bons); c.modif = Date.now(); update_('ch', c); return true;
+  },
+  delBon: function (chId, k, date) {
+    const c = all_('ch').find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
+    const bons = json_(c.bons, []), b = bons[+k];
+    if (!b || (date && b.date !== date)) throw new Error('Bon introuvable (la liste a changé). Rechargez.');
+    trashUrl_(b.url); bons.splice(+k, 1);
     c.bons = JSON.stringify(bons); c.modif = Date.now(); update_('ch', c); return true;
   },
   delChantier: function (id) {

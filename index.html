@@ -1084,6 +1084,10 @@ const S = {
     const c = DB.chantiers.find(x => x.id === chId); if (!c) throw new Error('Chantier introuvable.');
     c.bons.push(S._bon(photos)); c.modif = Date.now(); return true;
   },
+  delBon(chId, k, date) {
+    const c = DB.chantiers.find(x => x.id === chId); if (!c || !c.bons[k] || (date && c.bons[k].date !== date)) throw new Error('Bon introuvable (la liste a changé). Rechargez.');
+    c.bons.splice(k, 1); c.modif = Date.now(); return true;
+  },
   delChantier(id) {
     if (!DB.chantiers.some(c => c.id === id)) throw new Error('Chantier introuvable.');
     DB.chantiers = DB.chantiers.filter(c => c.id !== id); DB.items = DB.items.filter(i => i.chId !== id); return true;
@@ -1594,7 +1598,8 @@ const SV = {
       '<button class="sv-ico" style="color:var(--danger)" onclick="event.stopPropagation();SV.delChantier(\'' + c.id + '\')" aria-label="Supprimer le chantier"><i class="bi bi-trash3"></i></button></div>';
     if (!op) return h + '</div>';
     h += '<div style="padding:0 18px 18px"><div class="mt-1">' +
-      (c.bons || []).map((b, k) => docBtn(b, 'sv-copy', 'Bon de livraison' + (c.bons.length > 1 ? ' ' + (k + 1) : '') + ' · ' + esc(b.date), 'margin:0 6px 4px 0')).join('') +
+      (c.bons || []).map((b, k) => '<span style="display:inline-flex;align-items:center;margin:0 6px 4px 0">' + docBtn(b, 'sv-copy', 'Bon de livraison' + (c.bons.length > 1 ? ' ' + (k + 1) : '') + ' · ' + esc(b.date), 'margin:0;border-top-right-radius:0;border-bottom-right-radius:0') +
+        '<button class="sv-copy" style="margin:0;border-left:0;border-top-left-radius:0;border-bottom-left-radius:0;color:var(--danger);padding-left:9px;padding-right:9px" onclick="SV.delBon(\'' + c.id + '\',' + k + ')" aria-label="Supprimer ce bon"><i class="bi bi-trash3"></i></button></span>').join('') +
       '<button class="sv-copy" style="margin:0 6px 4px 0" onclick="SV.addBon(\'' + c.id + '\')"><i class="bi bi-camera-fill me-1"></i>Ajouter un bon</button></div>';
     Object.keys(SV_TYPES).forEach(tip => {
       const T = SV_TYPES[tip], fin = T.statuts[T.statuts.length - 1];
@@ -1655,6 +1660,12 @@ const SV = {
     $(prefix + '-scan').addEventListener('click', () => { if (!window.DocScan) return toast('error', 'Scanner indisponible'); DocScan.open(pages => { pages.forEach(p => photos.push(p)); draw(); }); });
     [prefix + '-f2'].forEach(id => $(id).addEventListener('change', async e => { for (const f of Array.from(e.target.files || [])) photos.push(await compressPhoto(f)); e.target.value = ''; draw(); }));
     Swal.getPopup().addEventListener('click', e => { const x = e.target.closest('[data-delphoto]'); if (x) { photos.splice(+x.dataset.delphoto, 1); draw(); } });
+  },
+  delBon(chId, k) {
+    const c = this.last.find(x => x.id === chId), b = c && (c.bons || [])[k]; if (!b) return;
+    Swal.fire({ title: 'Supprimer ce bon ?', html: 'Bon de livraison du <b>' + esc(b.date) + '</b>' + (b.n ? ' (' + b.n + ' page' + (b.n > 1 ? 's' : '') + ')' : '') + '.<br><span class="small text-muted">Le PDF va dans la corbeille de Google Drive (récupérable 30 jours).</span>',
+                icon: 'warning', showCancelButton: true, confirmButtonText: 'Supprimer', cancelButtonText: 'Annuler', confirmButtonColor: 'var(--danger)' })
+      .then(r => { if (r.isConfirmed) { loading('Suppression…'); this.call('delBon', chId, k, b.date); } });
   },
   addBon(chId) {
     const photos = [];
@@ -2490,7 +2501,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.33';
+const APP_VER = '1.34';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
