@@ -588,7 +588,7 @@ body.live .proto-bar{display:none}
     <button class="active" data-view="home" onclick="aTab('home')"><i class="bi bi-house-door-fill"></i>Accueil</button>
     <button data-view="users" onclick="aTab('users')"><i class="bi bi-people-fill"></i>Équipe</button>
     <button data-view="suivi" onclick="aTab('suivi')"><i class="bi bi-clipboard-check"></i>Suivi<span class="nav-badge" data-badge="suivi"></span></button>
-    <button data-view="linkuri" onclick="aTab('linkuri')"><i class="bi bi-link-45deg"></i>Liens</button>
+    <button data-view="extpay" onclick="aTab('extpay')"><i class="bi bi-receipt"></i>Paiements</button>
     <button data-view="mypontaj" onclick="aMine()"><i class="bi bi-stopwatch-fill"></i>Moi</button>
   </div>
   <div id="msh"><div class="bg" onclick="mClose()"></div><div class="pn" id="msh-pn"></div></div>
@@ -1933,7 +1933,7 @@ function mRender() {
   let look = '';
   if (cmd) look += mGo('box-seam', cmd + ' matériel' + (cmd > 1 ? 's' : '') + ' à commander', "aTab('suivi')", 'var(--warn-ink)');
   np.forEach(f => { const u = AD.users.find(x => x.slug === f.slug); look += mGo('receipt', esc(f.nume) + ' · ' + esc(f.numar) + ' non payée', u ? 'mUser(' + u.id + ')' : '', 'var(--warn-ink)'); });
-  look += mGo('calendar-check', 'Présences', "aTab('pres')") + (AD.links.length ? mGo('receipt', 'Paiements externes', "aTab('extpay')") : '') + mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
+  look += mGo('link-45deg', 'Liens externes', "aTab('linkuri')") + mGo('calendar-check', 'Présences', "aTab('pres')") + mGo('cash-coin', 'Contrôle financier', "aTab('finante')");
   h += '<div class="mlb">À regarder</div>' + look;
   $('a-mh').innerHTML = h;
   const ad = AD.users.filter(u => u.esteAdmin), co = AD.users.filter(u => u.rol === 'colab');
@@ -2488,7 +2488,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.29';
+const APP_VER = '1.30';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
