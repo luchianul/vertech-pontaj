@@ -1,5 +1,5 @@
 {
-  "v": "1.31",
+  "v": "1.32",
   "data": "2026-12-22",
-  "note": "Paiements externes : le total cash n'est plus affiché."
+  "note": "Mise à jour automatique vérifiée aussi au retour dans l'application (toutes les 5 minutes au lieu de 30)."
 }

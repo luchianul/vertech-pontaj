@@ -2488,7 +2488,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.31';
+const APP_VER = '1.32';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {
@@ -2520,7 +2520,7 @@ function checkWebUpdate(auto) {
 if (location.protocol === 'https:') {
   setTimeout(() => checkWebUpdate(true).catch(() => {}), 2500);
   let lastChk = Date.now();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastChk > 30 * 60e3) { lastChk = Date.now(); checkWebUpdate(true).catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastChk > 5 * 60e3) { lastChk = Date.now(); checkWebUpdate(true).catch(() => {}); } });
 }
 function openSettings() {
   const who = (document.getElementById('A').classList.contains('on')) ? 'admin' : (ME ? 'user' : '');
