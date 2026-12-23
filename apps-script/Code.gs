@@ -239,14 +239,19 @@ function doGet(e) {
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
+const READ_FN_ = /^(get|list)[A-Z]/, READ_LIST_ = ['suiviCount', 'santierNames', 'suiviList', 'loginLink'];
 function doPost(e) {
   let out;
   try {
-    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const lock = LockService.getScriptLock();
-    lock.waitLock(25000);
-    try { out = { data: dispatch_(String(req.fn || ''), req.args || [], req.token) }; }
-    finally { lock.releaseLock(); }
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}'), fn = String(req.fn || '');
+    // citirile nu stau la coadă; doar scrierile se fac una câte una (ca să nu se strice datele)
+    if (READ_FN_.test(fn) || READ_LIST_.indexOf(fn) !== -1) out = { data: dispatch_(fn, req.args || [], req.token) };
+    else {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(25000);
+      try { out = { data: dispatch_(fn, req.args || [], req.token) }; }
+      finally { lock.releaseLock(); }
+    }
   } catch (err) {
     out = { error: (err && err.message) || String(err) };
   }

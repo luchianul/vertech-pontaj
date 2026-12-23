@@ -1567,8 +1567,12 @@ const SV = {
   load(ctx, silent) {
     this.ctx = ctx;
     const el = this.root();
-    if (!silent) el.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
-    api('getSuivi', this.viewer()).then(l => this.render(l, silent)).catch(e => { el.innerHTML = '<p class="text-center text-danger mt-4">' + esc(e.message) + '</p>'; });
+    const key = 'sv:' + ctx + ':' + (SESSION.slug || 'a');
+    const hit = LIVE && !silent ? cacheGet(key) : null;
+    if (hit) { try { this.render(hit, false); } catch (e) {} }          // ultimele date, imediat
+    else if (!silent) el.innerHTML = '<div class="text-center mt-5"><div class="spinner-border text-primary"></div></div>';
+    api('getSuivi', this.viewer()).then(l => { if (LIVE) cacheSet(key, l); this.render(l, !!hit || silent); })
+      .catch(e => { if (!hit) el.innerHTML = '<p class="text-center text-danger mt-4">' + esc(e.message) + '</p>'; });
   },
   reload() { this.load(this.ctx, true); if (this.ctx === 'a') aBadge(); },
   render(list, silent) {
@@ -2501,7 +2505,7 @@ function checkShellUpdate(force) {
   }).catch(() => {});
 }
 /* ---- versiunea aplicației web + actualizare automată ---- */
-const APP_VER = '1.35';
+const APP_VER = '1.36';
 const verNum = v => Math.round(parseFloat(v || 0) * 100) || 0;
 let WEB_LATEST = null;
 function fetchWebVersion() {

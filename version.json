@@ -1,5 +1,5 @@
 {
-  "v": "1.35",
+  "v": "1.36",
   "data": "2026-12-23",
-  "note": "Affichage : « Espèces / cash » devient « Code 2 »."
+  "note": "Plus rapide : les lectures ne font plus la queue sur le serveur ; Suivi s'affiche tout de suite avec les dernières données."
 }
